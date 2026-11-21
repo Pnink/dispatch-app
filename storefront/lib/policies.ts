@@ -29,25 +29,33 @@ Shipping is ${s.shippingCents ? money(s.shippingCents) : "free"} per order${s.fr
 When your order ships we'll send you a tracking number. You can also check it any time on our order tracking page with your order number and email.
 
 ## Lost or late orders
-If your tracking hasn't updated in 7 days, or your order hasn't arrived 10 days after the latest estimated date, ${contact(s)} with your order number and we'll sort it out.
+If your tracking hasn't updated for ${b.lostDays} days, ${contact(s)} with your order number. We'll reship your order or refund you in full.
 
-## Wrong address
-Please check your address at checkout. If you spot a mistake, contact us right away: we can update it until the order ships.`;
+## Your address
+Please check your address at checkout. If you spot a mistake, contact us right away: we can fix it until the order ships. We can't refund or reship for free if a delivery fails because the address was wrong or nobody could receive it.`;
     case "returns":
-      return `## Returns
-You can return unused items in their original condition within ${b.returnDays} days of delivery. To start a return, ${contact(s)} with your order number. Please don't send items back without contacting us first, so we can give you the right return address.
+      return `## Damaged, faulty or wrong items
+If your order arrives damaged, faulty or isn't what you ordered, ${contact(s)} within ${b.damageDays} days of delivery with your order number and a photo. We'll send a replacement or give you a full refund, and you won't need to send anything back.
 
-## Refunds
-Once we receive and check your return, we'll refund the item price to your original payment method. Refunds usually show up within 5–10 business days, depending on your bank. Original shipping costs aren't refunded unless the item was faulty or wrong.
+## Lost packages
+If your tracking hasn't updated for ${b.lostDays} days, contact us and we'll reship your order or refund you in full.
 
-## Damaged, faulty or wrong items
-If something arrives damaged, faulty or isn't what you ordered, ${contact(s)} within 7 days of delivery with your order number and a photo. We'll send a replacement or a full refund, including shipping, and you won't need to pay for a return.
+${
+        b.returnDays > 0
+          ? `## Changed your mind?
+You can return unused items in their original packaging within ${b.returnDays} days of delivery. ${contact(s)[0].toUpperCase()}${contact(s).slice(1)} first and we'll give you the return address. Return shipping is paid by you. Once the item reaches us, we refund the item price to your original payment method.`
+          : `## Changed your mind?
+Because every order is made and shipped to you directly, we can't accept returns or give refunds if you simply change your mind or don't like the item. If you're unsure about something, ask us before you order.`
+      }
 
 ## Cancellations
-You can cancel for a full refund until your order ships. After that, the returns policy above applies.
+You can cancel for a full refund until your order ships. Once it has shipped, it can't be cancelled.
 
-## Items that can't be returned
-Gift cards and items marked final sale can't be returned unless they arrive damaged or faulty.`;
+## Wrong address
+We can't refund or reship for free if a delivery fails because the address entered at checkout was wrong or nobody could receive the package.
+
+## How refunds work
+Approved refunds go back to your original payment method and usually show up within 5–10 business days, depending on your bank.`;
     case "privacy":
       return `## Who we are
 This website is run by ${who}${b.country ? `, based in ${b.country}` : ""}. To ask anything about your data, ${contact(s)}.

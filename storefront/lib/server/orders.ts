@@ -8,6 +8,7 @@ import type { Order } from "../types";
 import { readDB, updateStoreOnServer } from "./db";
 import { sendMail } from "./mail";
 import { getCheckout, refundPayment } from "./stripe";
+import { autoSend } from "./supplier";
 
 const PENDING_DAYS = 7;
 
@@ -42,6 +43,7 @@ export async function finalizeCheckout(slug: string, sessionId: string): Promise
       const m = receiptMessage(s, out.result);
       await sendMail(out.result.customer.email, m.subject, m.text);
     }
+    await autoSend(slug, out.result, !paid.test);
   }
   return { ok: true, order: out.result };
 }

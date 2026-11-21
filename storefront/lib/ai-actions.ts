@@ -116,6 +116,7 @@ export function storeContext(s: Store) {
     apps: s.apps,
     discounts: s.discounts,
     freeShippingOverCents: s.freeShippingCents,
+    policies: { processingDays: s.business.processingDays, deliveryDays: s.business.deliveryDays, changeOfMindReturnDays: s.business.returnDays, reportDamageWithinDays: s.business.damageDays },
     products: s.products.map((p) => ({ title: p.title, priceCents: p.priceCents, stock: p.stock, status: p.status })),
     orders: { count: live.length, revenueCents: live.reduce((a, o) => a + o.totalCents, 0), toShip: s.orders.filter((o) => o.status === "paid").length },
     recentOrders: s.orders.slice(0, 15).map((o) => ({ number: o.number, status: o.status, totalCents: o.totalCents, items: o.items.map((i) => `${i.qty}x ${i.title}`) })),
@@ -148,7 +149,7 @@ PHOTOS: if product photos are attached, make exactly one product per photo and s
 Describe only what you can see or what the owner told you: material, colour, size, use. If the owner gives names, prices, sizes or
 variants, use them exactly. If there are no photos, create 3-4 fitting products and set photoIndex to null.
 Prices: realistic US dollars for the product and its quality. Variants: real options (sizes, colours) or a single "Standard".
-FAQs: shipping, returns, care/usage, sizing — answer with sensible defaults the owner can edit (30-day returns, ships in 1-3 business days).
+FAQs: shipping, returns, care/usage, sizing — answer with sensible defaults the owner can edit (ships in 1–3 business days, delivery 7–12 business days, no change-of-mind returns, damaged or wrong items replaced or refunded if reported within 3 days of delivery).
 Write fresh, plain, honest copy. No invented reviews, awards, statistics, certifications, discounts or "was" prices; no medical,
 health or legal claims.`;
 

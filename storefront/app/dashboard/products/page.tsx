@@ -174,6 +174,7 @@ function Editor({ store, initial, onClose }: { store: Store; initial: Product; o
               ) : null;
             })()}
           </div>
+          <Field label="Supplier product (link, SKU or name)" name="supplierRef" value={p.supplierRef ?? ""} onChange={(e) => setP({ ...p, supplierRef: e.target.value.slice(0, 300) || undefined })} hint="Included when an order is sent to your supplier, so they know exactly what to ship. Private." />
           <Field label="Variants" name="variants" value={variants} onChange={(e) => setVariants(e.target.value)} hint="Comma separated, e.g. S, M, L" />
           <Field label="Search title (SEO)" name="seo" value={p.seoTitle} onChange={(e) => setP({ ...p, seoTitle: e.target.value })} hint={`${p.seoTitle.length}/60 characters`} />
           <label className="flex items-center gap-2 text-sm">

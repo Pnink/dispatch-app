@@ -4,6 +4,7 @@ import { body, json, sameOrigin } from "@/lib/server/http";
 import { addTracking, refundOrderOnServer } from "@/lib/server/orders";
 import { validTracking } from "@/lib/tracking";
 import { mailEnabled } from "@/lib/server/mail";
+import { sendOrderToSupplier } from "@/lib/server/supplier";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,10 @@ export async function POST(req: NextRequest) {
     const carrier = typeof b.carrier === "string" && ["ups", "usps", "fedex", "dhl", "other"].includes(b.carrier) ? b.carrier : undefined;
     const out = await addTracking(b.slug, b.orderId, b.number, carrier);
     return out.ok ? json({ order: out.order, emailed: out.emailed, message: out.message, mail: mailEnabled() }) : json({ error: out.error }, out.status);
+  }
+  if (b.action === "supplier") {
+    const out = await sendOrderToSupplier(b.slug, b.orderId);
+    return out.ok ? json({ sent: true }) : json({ error: out.error }, 400);
   }
   return json({ error: "Unknown action." }, 400);
 }

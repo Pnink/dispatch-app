@@ -82,7 +82,7 @@ const OUT = process.argv[2];
   await page.getByRole("dialog").waitFor({ timeout: 6000 }).then(() => page.keyboard.press("Escape")).catch(() => {});
   await page.getByRole("button", { name: "Add to cart" }).click();
   await page.goto(`${B}/store/${s.slug}/checkout`);
-  for (const [l, v] of [["Email", "ab.tester@test.dev"], ["Full name", "AB Tester"], ["Address", "2 Split St"], ["City", "Denver"], ["Postal code", "80202"], ["Card number", "4242 4242 4242 4242"], ["Expiry (MM/YY)", "12/30"], ["Security code", "123"]])
+  for (const [l, v] of [["Email", "ab.tester@test.dev"], ["Full name", "AB Tester"], ["Address", "2 Split St"], ["City", "Denver"], ["State / province", "TX"], ["Postal code", "80202"], ["Card number", "4242 4242 4242 4242"], ["Expiry (MM/YY)", "12/30"], ["Security code", "123"]])
     await page.getByLabel(l).fill(v);
   await page.getByRole("button", { name: /^Pay/ }).click();
   await page.waitForURL(/\/order\//);

@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { CheckCircle2, Gift } from "lucide-react";
 import { isOwner, readPlacedOrder, useShopperStore } from "@/lib/store";
 import { money, cx } from "@/lib/format";
+import { cityLine } from "@/lib/address";
 import { headingFont } from "@/components/storefront";
 
 export default function OrderConfirmed() {
@@ -53,7 +54,7 @@ export default function OrderConfirmed() {
           <div className="flex justify-between opacity-70"><dt>Payment</dt><dd>{order.paymentMethod}</dd></div>
         </dl>
         <div className="mt-4 text-sm opacity-75">
-          Shipping to: {order.customer.address}, {order.customer.city} {order.customer.zip}, {order.customer.country}
+          Shipping to: {order.customer.address}, {cityLine(order.customer)}
         </div>
       </section>
 

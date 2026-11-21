@@ -98,7 +98,7 @@ const OUT = process.argv[2];
   await page.getByRole("button", { name: /^Pay/ }).click();
   await page.getByText("Enter a valid email.").waitFor();
   ok("checkout validation");
-  for (const [l, v] of [["Email", "demo.shopper@test.dev"], ["Full name", "Demo Shopper"], ["Address", "1 Test Lane"], ["City", "Austin"], ["Postal code", "78701"]]) await page.getByLabel(l).fill(v);
+  for (const [l, v] of [["Email", "demo.shopper@test.dev"], ["Full name", "Demo Shopper"], ["Address", "1 Test Lane"], ["City", "Austin"], ["State / province", "TX"], ["Postal code", "78701"]]) await page.getByLabel(l).fill(v);
   await page.getByLabel("Discount code").fill("nope");
   await page.getByRole("button", { name: "Apply" }).click();
   await page.getByText("That code isn't valid.").waitFor();

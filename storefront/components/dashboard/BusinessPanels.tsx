@@ -99,7 +99,9 @@ export function PoliciesPanel({ store }: { store: Store }) {
             <Field label="Customer support email" name="supemail" type="email" defaultValue={b.email} onBlur={(e) => setB({ email: e.target.value.trim().slice(0, 120) })} hint="Shown on policies and as 'Contact us'" />
             <Field label="Time to ship (processing)" name="proc" defaultValue={b.processingDays} onBlur={(e) => setB({ processingDays: e.target.value.trim().slice(0, 60) || "1–3 business days" })} hint="Ask your supplier, e.g. 1–3 business days" />
             <Field label="Delivery time" name="deliv" defaultValue={b.deliveryDays} onBlur={(e) => setB({ deliveryDays: e.target.value.trim().slice(0, 60) || "5–10 business days" })} hint="Ask your supplier, e.g. 7–12 business days" />
-            <Field label="Return window (days)" name="retdays" type="number" min={0} max={365} defaultValue={String(b.returnDays)} onBlur={(e) => setB({ returnDays: Math.min(365, Math.max(0, Math.round(Number(e.target.value)) || 0)) })} />
+            <Field label="Change-of-mind returns (days)" name="retdays" type="number" min={0} max={365} defaultValue={String(b.returnDays)} onBlur={(e) => setB({ returnDays: Math.min(365, Math.max(0, Math.round(Number(e.target.value)) || 0)) })} hint="0 = no returns for change of mind (matches your supplier). If you allow them, you pay any refund yourself." />
+            <Field label="Report damaged/wrong items within (days)" name="dmgdays" type="number" min={1} max={60} defaultValue={String(b.damageDays)} onBlur={(e) => setB({ damageDays: Math.min(60, Math.max(1, Math.round(Number(e.target.value)) || 3)) })} hint="Your supplier needs reports within 3 days, so don't go higher" />
+            <Field label="Package counts as lost after (days without tracking update)" name="lostdays" type="number" min={1} max={90} defaultValue={String(b.lostDays)} onBlur={(e) => setB({ lostDays: Math.min(90, Math.max(1, Math.round(Number(e.target.value)) || 15)) })} hint="Your supplier: 15" />
             <Field label="Country you're based in" name="country" defaultValue={b.country} onBlur={(e) => setB({ country: e.target.value.trim().slice(0, 60) })} />
           </div>
           <ul className="divide-y divide-border rounded-lg border border-border">
@@ -141,6 +143,70 @@ export function PoliciesPanel({ store }: { store: Store }) {
               );
             })}
           </ul>
+        </div>
+      </Panel>
+    </section>
+  );
+}
+
+type SupplierView = { configured: boolean; masked: string | null; auto: boolean };
+
+/** Supplier's Discord channel: where new orders get posted. */
+export function SupplierPanel({ store }: { store: Store }) {
+  const [v, setV] = useState<SupplierView | null>(null);
+  const [url, setUrl] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    fetch("/api/admin/supplier", { cache: "no-store" }).then((r) => (r.ok ? r.json().then(setV) : null)).catch(() => {});
+  }, []);
+  const call = async (method: "PUT" | "POST", payload: unknown, okText: string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await fetch("/api/admin/supplier", { method, headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setMsg({ ok: false, text: d.error || "That didn't work." });
+      else {
+        if (method === "PUT") setV(d);
+        setMsg({ ok: true, text: okText });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section id="supplier" className="scroll-mt-20">
+      <Panel title="Supplier (Discord)">
+        <div className="space-y-4 p-5">
+          <p className="text-sm text-muted">New orders get posted into your supplier&apos;s Discord channel with the items and shipping address. They invoice you, you pay, they ship and send tracking, and you paste the tracking number into the order.</p>
+          {v?.configured ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm" data-supplier="on">
+              <CheckCircle2 className="h-4 w-4 text-success" /> Connected <span className="font-mono text-xs text-muted">{v.masked}</span>
+              <button className="underline" disabled={busy} onClick={() => call("POST", { store: store.name }, "Test message sent. Check the channel.")}>Send test message</button>
+              <button className="text-danger underline" disabled={busy} onClick={() => confirm("Disconnect the supplier channel?") && call("PUT", { url: null }, "Disconnected.")}>Disconnect</button>
+            </div>
+          ) : (
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                call("PUT", { url }, "Saved. Send a test message to check it.").then(() => setUrl(""));
+              }}
+            >
+              <div className="min-w-0 flex-1">
+                <Field label="Webhook link for the supplier's channel" name="webhook" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://discord.com/api/webhooks/…" hint="Kept secret on your server. Anyone with this link can post in that channel." autoComplete="off" />
+              </div>
+              <button type="submit" disabled={busy || !url.trim()} className="h-10 rounded-md bg-ink px-4 text-sm text-on-ink disabled:opacity-40">Connect</button>
+            </form>
+          )}
+          {v?.configured && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={v.auto} onChange={(e) => call("PUT", { auto: e.target.checked }, e.target.checked ? "Paid orders will be sent automatically." : "Automatic sending is off.")} className="h-4 w-4 accent-[var(--color-accent)]" />
+              Send every paid order automatically (live Stripe payments only; test and demo orders have a &ldquo;Send to supplier&rdquo; button instead)
+            </label>
+          )}
+          {msg && <p className={cx("text-sm", msg.ok ? "text-success" : "text-danger")} role="status">{msg.text}</p>}
         </div>
       </Panel>
     </section>

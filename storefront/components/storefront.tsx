@@ -160,7 +160,7 @@ function Trust({ store }: { store: Store }) {
     <section className={cx("border-y", line)}>
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 text-sm sm:grid-cols-3 sm:px-6">
         <div className="flex items-center gap-3"><Truck className="h-5 w-5 opacity-70" aria-hidden /> {store.freeShippingCents > 0 ? `Free shipping over ${money(store.freeShippingCents)}` : "Fast, tracked shipping"}</div>
-        <div className="flex items-center gap-3"><RotateCcw className="h-5 w-5 opacity-70" aria-hidden /> 30-day easy returns</div>
+        <div className="flex items-center gap-3"><RotateCcw className="h-5 w-5 opacity-70" aria-hidden /> {store.business?.returnDays > 0 ? `${store.business.returnDays}-day returns` : "Arrived damaged? We replace it"}</div>
         <div className="flex items-center gap-3"><Star className="h-5 w-5 opacity-70" aria-hidden /> Secure checkout</div>
       </div>
     </section>

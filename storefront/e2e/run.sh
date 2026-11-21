@@ -27,7 +27,7 @@ start() { # port, data dir, password
 start 3100 "$DATA_DIR" ""
 start 3101 "$PW_DATA" "$OWNER_PASSWORD"
 AI_FAKE=1 ANTHROPIC_API_KEY=sk-test-anthropic OPENAI_API_KEY=sk-test-openai start 3102 "$WORK/data-ai" ""
-STRIPE_FAKE=1 MAIL_FAKE=1 STRIPE_WEBHOOK_SECRET=whsec_test_e2e start 3103 "$WORK/data-pay" ""
+DISCORD_FAKE_URL=http://127.0.0.1:3199/hook STRIPE_FAKE=1 MAIL_FAKE=1 STRIPE_WEBHOOK_SECRET=whsec_test_e2e start 3103 "$WORK/data-pay" ""
 
 for suite in walkthrough experiments owner-tools security ai photos ai-team; do
   echo "== $suite"

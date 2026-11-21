@@ -48,10 +48,16 @@ export const isEmail = (e: string) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/
 
 export function cleanCustomer(c: unknown): Customer | string {
   const o = (c ?? {}) as Record<string, unknown>;
-  const customer = { name: str(o.name, 100), email: str(o.email, 254).toLowerCase(), address: str(o.address, 200), city: str(o.city, 100), zip: str(o.zip, 20), country: str(o.country, 2).toUpperCase() };
+  const customer: Customer = { name: str(o.name, 100), email: str(o.email, 254).toLowerCase(), address: str(o.address, 200), city: str(o.city, 100), zip: str(o.zip, 20), country: str(o.country, 2).toUpperCase() };
+  const state = str(o.state, 60);
+  const phone = str(o.phone, 30);
   if (!isEmail(customer.email)) return "Enter a valid email.";
   if (!customer.name || !customer.address || !customer.city || !customer.zip) return "Please complete the shipping address.";
   if (!/^[A-Z]{2}$/.test(customer.country)) return "Pick a country.";
+  if (["US", "CA", "AU"].includes(customer.country) && !state) return "Please add your state or province.";
+  if (phone && !/^\+?[0-9 ()\-.]{6,30}$/.test(phone)) return "That phone number doesn't look right.";
+  if (state) customer.state = state;
+  if (phone) customer.phone = phone;
   return customer;
 }
 

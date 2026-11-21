@@ -59,3 +59,8 @@ Payments + profit + tracking + policies (2026-11-21):
 - **Policies:** four policy pages built from templates, editable by the owner.
 
 Found while testing: the checkout ID check rejected underscores, so test IDs were refused. `e2e/business.cjs` (Stripe and email test doubles) passes, and all 9 suites pass.
+
+Supplier setup (2026-11-21):
+- Orders are posted to the supplier's Discord channel through a webhook, which is kept server-side. Only live orders are sent automatically.
+- Checkout now asks for state (required for US/CA/AU) and an optional phone number.
+- Policies and shop copy now match the supplier: no change-of-mind returns by default, damage reported within 3 days, lost after 15 days without tracking, and no refund for a wrong address. The "30-day returns" promises are gone from the trust strip, FAQ, AI playbook and fallbacks. All 9 suites pass.

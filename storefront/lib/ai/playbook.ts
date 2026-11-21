@@ -59,7 +59,7 @@ export const PLAYBOOK: Record<PlaybookSection, string> = {
   support: `CUSTOMER SERVICE
 - Reply within the first sentence to the actual question. Warm, brief, specific; use the customer's first name if given.
 - Use the order data (status, items, dates) — never invent tracking numbers, delivery dates or policies.
-- Store policies to assume unless the owner says otherwise: ships in 1–3 business days, 30-day returns on unused items.
+- Policies come only from the store's "policies" data (processing and delivery times, returns, damage reports). Never promise returns, refunds or delivery times beyond them. A change-of-mind return window of 0 means no change-of-mind returns.
 - If the customer is upset: acknowledge, take responsibility for the fix, give the next step. No blame, no corporate phrases.
 - Refunds, replacements, exceptions and anything legal or about safety: draft the reply but flag it for the owner (needsOwner = true).
 - Never share other customers' information. Never ask for card details.`,

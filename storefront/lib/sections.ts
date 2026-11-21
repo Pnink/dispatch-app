@@ -43,14 +43,14 @@ export function withDefaults(s: StoreInput): Store {
     sections: p.sections ?? DEFAULT_SECTIONS,
     story: p.story ?? { title: "Why we started", body: STORIES[s.category] },
     faqs: p.faqs ?? [
-      { q: "When will my order ship?", a: "Most orders leave within 1–2 business days. You'll get a tracking link by email." },
-      { q: "Can I return something?", a: "Yes. Unused items can be returned within 30 days for a full refund." },
+      { q: "When will my order ship?", a: "Orders ship within a few business days, and you'll get a tracking number as soon as yours is on its way. See our shipping policy for delivery times." },
+      { q: "What if something arrives damaged?", a: "Send us a photo within a few days of delivery and we'll replace it or refund you. See our returns policy for details." },
       { q: "Do you ship internationally?", a: "We ship to most countries. Rates are shown at checkout." },
     ],
     subscribers: p.subscribers ?? [],
     lessons: p.lessons ?? [],
     policies: p.policies ?? {},
-    business: { legalName: s.name, email: "", processingDays: "1–3 business days", deliveryDays: "5–10 business days", returnDays: 30, country: "United States", ...p.business },
+    business: { legalName: s.name, email: "", processingDays: "1–3 business days", deliveryDays: "7–12 business days", returnDays: 0, damageDays: 3, lostDays: 15, country: "United States", ...p.business },
     costs: { supplierShippingCents: 0, feePercent: 2.9, feeFixedCents: 30, ...p.costs },
     pending: p.pending ?? [],
   };

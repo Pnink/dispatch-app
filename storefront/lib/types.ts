@@ -41,6 +41,8 @@ export type Product = {
   metaDescription?: string;
   /** what the supplier charges you for one (private, never shown to shoppers) */
   costCents?: number;
+  /** how your supplier knows this product: their link, SKU or name (private) */
+  supplierRef?: string;
 };
 
 export type Review = {
@@ -68,6 +70,10 @@ export type Customer = {
   city: string;
   zip: string;
   country: string;
+  /** state / province (required for US, CA, AU) */
+  state?: string;
+  /** optional; carriers use it for delivery problems */
+  phone?: string;
 };
 
 export type OrderStatus = "paid" | "fulfilled" | "refunded";
@@ -92,6 +98,8 @@ export type Order = {
   feeCents?: number;
   feeEstimated?: boolean;
   tracking?: Tracking;
+  /** when the order was posted to your supplier's Discord channel */
+  supplier?: { sentAt?: string; error?: string };
 };
 
 export type Tracking = { number: string; carrier: string; url: string; addedAt: string; emailed?: boolean };
@@ -99,7 +107,19 @@ export type Tracking = { number: string; carrier: string; url: string; addedAt: 
 export type PolicyKind = "shipping" | "returns" | "privacy" | "terms";
 
 /** Shown on the policy pages. */
-export type Business = { legalName: string; email: string; processingDays: string; deliveryDays: string; returnDays: number; country: string };
+export type Business = {
+  legalName: string;
+  email: string;
+  processingDays: string;
+  deliveryDays: string;
+  /** change-of-mind returns window; 0 = no change-of-mind returns */
+  returnDays: number;
+  /** damaged / wrong items must be reported within this many days of delivery */
+  damageDays: number;
+  /** a package counts as lost after this many days without a tracking update */
+  lostDays: number;
+  country: string;
+};
 
 /** Private: what selling costs you. */
 export type Costs = { supplierShippingCents: number; feePercent: number; feeFixedCents: number };

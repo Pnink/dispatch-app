@@ -88,7 +88,13 @@ export async function updateStoreOnServer<T>(slug: string, fn: (s: Store) => Pro
 }
 
 // ---------- owner settings (DATA_DIR/settings.json) ----------
-export type Settings = { aiModel: string };
+export type Settings = {
+  aiModel: string;
+  /** your supplier's Discord channel webhook (a secret: anyone with it can post there) */
+  supplierWebhook?: string;
+  /** post paid (live) orders to the supplier automatically */
+  supplierAuto?: boolean;
+};
 const SETTINGS = path.join(DIR, "settings.json");
 const DEFAULT_SETTINGS: Settings = { aiModel: "auto" }; // auto = free rules until you add a key, then picks per request
 

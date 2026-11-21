@@ -17,8 +17,7 @@ export function fallback(id: SpecialistId, input: Input, ctx: Context): any {
       const bullets = [
         ...p.bullets,
         ...(p.variants.length ? [`Options: ${p.variants.join(", ")}`] : []),
-        `Ships in 1–3 business days`,
-        `30-day returns on unused items`,
+        `Ships in ${ctx.policies.processingDays}`,
       ].slice(0, 5);
       return {
         title,

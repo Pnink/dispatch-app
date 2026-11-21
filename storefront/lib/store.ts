@@ -229,7 +229,7 @@ export function setOrderStatus(slug: string, orderId: string, status: OrderStatu
 }
 
 /** Order steps done on the server (real refunds, tracking + customer email). Pulls the result into the app. */
-export async function orderAction(slug: string, orderId: string, action: "refund" | "tracking", extra: Record<string, unknown> = {}) {
+export async function orderAction(slug: string, orderId: string, action: "refund" | "tracking" | "supplier", extra: Record<string, unknown> = {}) {
   // send anything unsaved first, so the server works on the latest data
   if (pending.length) {
     if (timer) clearTimeout(timer);
@@ -506,9 +506,9 @@ export function downloadCsv(store: Store, what: "orders" | "products" | "subscri
   let rows: unknown[][];
   if (what === "orders")
     rows = [
-      ["number", "date", "status", "customer", "email", "address", "city", "zip", "country", "items", "subtotal", "discount", "shipping", "total", "payment"],
+      ["number", "date", "status", "customer", "email", "phone", "address", "city", "state", "zip", "country", "items", "subtotal", "discount", "shipping", "total", "payment"],
       ...store.orders.map((o) => [
-        o.number, o.createdAt, o.status, o.customer.name, o.customer.email, o.customer.address, o.customer.city, o.customer.zip, o.customer.country,
+        o.number, o.createdAt, o.status, o.customer.name, o.customer.email, o.customer.phone ?? "", o.customer.address, o.customer.city, o.customer.state ?? "", o.customer.zip, o.customer.country,
         o.items.map((i) => `${i.qty}x ${i.title}${i.variant ? ` (${i.variant})` : ""}`).join("; "),
         (o.subtotalCents / 100).toFixed(2), (o.discountCents / 100).toFixed(2), (o.shippingCents / 100).toFixed(2), (o.totalCents / 100).toFixed(2), o.paymentMethod,
       ]),

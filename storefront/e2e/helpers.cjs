@@ -48,7 +48,7 @@ function collectErrors(page, errors) {
 
 async function checkout(page, slug, { email = "shopper@test.dev", card = "4242 4242 4242 4242", code } = {}) {
   await page.goto(`${B}/store/${slug}/checkout`);
-  for (const [l, v] of [["Email", email], ["Full name", "Test Shopper"], ["Address", "1 Test Lane"], ["City", "Austin"], ["Postal code", "78701"]]) await page.getByLabel(l).fill(v);
+  for (const [l, v] of [["Email", email], ["Full name", "Test Shopper"], ["Address", "1 Test Lane"], ["City", "Austin"], ["State / province", "TX"], ["Postal code", "78701"]]) await page.getByLabel(l).fill(v);
   if (code) {
     await page.getByLabel("Discount code").fill(code);
     await page.getByRole("button", { name: "Apply" }).click();

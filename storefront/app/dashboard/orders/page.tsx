@@ -6,6 +6,7 @@ import { orderAction, setOrderStatus, useCurrentStore } from "@/lib/store";
 import type { Order, OrderStatus, Store } from "@/lib/types";
 import { orderProfit, totalProfit } from "@/lib/profit";
 import { trackingMessage } from "@/lib/emails";
+import { cityLine } from "@/lib/address";
 import { dateShort, money, cx } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/dashboard/PageHeader";
 import { OrderStatusBadge } from "@/components/dashboard/OrderStatusBadge";
@@ -129,12 +130,13 @@ function Orders() {
                 {selected.pointsEarned > 0 && <Row k="Loyalty points earned" v={String(selected.pointsEarned)} />}
               </dl>
             </section>
+            <SupplierBox key={`s-${selected.id}`} order={selected} store={store} />
             <ProfitBox order={selected} store={store} />
             <TrackingBox key={selected.id} order={selected} store={store} />
             <section className="mt-6">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Customer</h3>
               <p className="mt-2 text-sm">{selected.customer.name}<br /><span className="text-muted">{selected.customer.email}</span></p>
-              <p className="mt-2 text-sm text-muted">{selected.customer.address}<br />{selected.customer.city} {selected.customer.zip}, {selected.customer.country}</p>
+              <p className="mt-2 text-sm text-muted">{selected.customer.address}<br />{cityLine(selected.customer)}{selected.customer.phone && <><br />{selected.customer.phone}</>}</p>
             </section>
             <div className="mt-8 flex flex-wrap gap-2">
               {selected.status === "paid" && <Button onClick={() => setOrderStatus(store.slug, selected.id, "fulfilled")}>Mark as fulfilled</Button>}
@@ -252,6 +254,37 @@ function TrackingBox({ order, store }: { order: Order; store: Store }) {
           <Button type="submit" size="sm" loading={busy} disabled={number.trim().length < 6}>Add tracking & mark shipped</Button>
         </form>
       )}
+    </section>
+  );
+}
+
+function SupplierBox({ order, store }: { order: Order; store: Store }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (order.status === "refunded") return null;
+  const sent = order.supplier?.sentAt;
+  return (
+    <section className="mt-6" aria-label="Supplier">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Supplier</h3>
+      <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-border p-4 text-sm" data-supplier-sent={sent ? "yes" : "no"}>
+        <span className="flex-1">{sent ? `Sent to your supplier's Discord ${new Date(sent).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}. Pay their invoice, then add the tracking number below.` : order.supplier?.error ? `Not sent: ${order.supplier.error}` : "Not sent to your supplier yet."}</span>
+        <Button
+          size="sm"
+          variant={sent ? "secondary" : "primary"}
+          loading={busy}
+          onClick={async () => {
+            if (sent && !confirm("Send this order to your supplier again?")) return;
+            setBusy(true);
+            setError("");
+            const r = await orderAction(store.slug, order.id, "supplier");
+            setBusy(false);
+            if (!r.ok) setError(r.error);
+          }}
+        >
+          {sent ? "Send again" : "Send to supplier"}
+        </Button>
+        {error && <p className="w-full text-danger" role="alert">{error}</p>}
+      </div>
     </section>
   );
 }

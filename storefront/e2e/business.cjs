@@ -1,10 +1,27 @@
 // Payments (Stripe), profit, tracking and policies. Runs against a server with STRIPE_FAKE=1 and MAIL_FAKE=1
 // (BASE_URL), so the whole flow runs with nothing sent to Stripe or any email service.
 const crypto = require("crypto");
+const http = require("http");
 const { chromium } = require("playwright");
 const { B, ok, assert, adminDb, waitSaved, createStore, collectErrors } = require("./helpers.cjs");
 const OUT = process.argv[2];
 const WH_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_e2e";
+
+// stands in for Discord: the server under test posts here (DISCORD_FAKE_URL)
+const discord = [];
+http
+  .createServer((req, res) => {
+    let b = "";
+    req.on("data", (d) => (b += d)).on("end", () => {
+      try {
+        discord.push(JSON.parse(b));
+      } catch {
+        discord.push({ bad: b });
+      }
+      res.writeHead(200, { "content-type": "application/json" }).end("{}");
+    });
+  })
+  .listen(3199, "127.0.0.1");
 
 (async () => {
   const browser = await chromium.launch();
@@ -29,6 +46,7 @@ const WH_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_e2e";
   await page.goto(`${B}/dashboard/products`);
   await page.getByRole("button", { name: `Edit ${product.title}` }).click();
   await page.getByLabel("Your cost (USD)").fill("8.00");
+  await page.getByLabel("Supplier product (link, SKU or name)").fill("https://supplier.example/item/123");
   await page.locator("[data-editor-profit]").waitFor();
   await page.getByRole("dialog").getByRole("button", { name: /^Save/ }).click();
   await waitSaved(page);
@@ -54,7 +72,7 @@ const WH_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_e2e";
   await page.goto(`${B}/store/${slug}/checkout`);
   await page.locator("[data-checkout-mode=stripe-test]").waitFor();
   assert(!(await page.getByLabel("Card number").count()), "no card fields on our page: cards go to Stripe");
-  for (const [l, v] of [["Email", "buyer@test.dev"], ["Full name", "Robin Buyer"], ["Address", "1 Test Lane"], ["City", "Austin"], ["Postal code", "78701"]]) await page.getByLabel(l).fill(v);
+  for (const [l, v] of [["Email", "buyer@test.dev"], ["Full name", "Robin Buyer"], ["Address", "1 Test Lane"], ["City", "Austin"], ["State / province", "TX"], ["Postal code", "78701"]]) await page.getByLabel(l).fill(v);
   await shot("B01-checkout-stripe");
   await page.getByRole("button", { name: /Continue to payment/ }).click();
   await page.waitForURL(/\/order\/(?!confirm)[0-9a-f-]{36}/, { timeout: 20000 });
@@ -69,13 +87,39 @@ const WH_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_e2e";
   assert(!cart || cart === "[]", "cart emptied after payment");
   ok("checkout → Stripe → confirmed order with cost, stock and cart updated");
 
+  // 3b. supplier on Discord: connect, test message, send the order (with state + supplier link, no email, no pings)
+  await page.goto(`${B}/dashboard/settings#supplier`);
+  await page.getByLabel("Webhook link for the supplier's channel").fill("https://example.com/not-discord");
+  await page.getByRole("button", { name: "Connect" }).click();
+  await page.getByText(/isn't a Discord webhook link/).waitFor();
+  const hook = "https://discord.com/api/webhooks/123456789012345678/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-secret";
+  await page.getByLabel("Webhook link for the supplier's channel").fill(hook);
+  await page.getByRole("button", { name: "Connect" }).click();
+  await page.locator("[data-supplier=on]").waitFor();
+  const sv = await page.evaluate(async () => (await fetch("/api/admin/supplier")).text());
+  assert(!sv.includes("secret") && !sv.includes("AbCdEfGhIjKlMnOp"), "webhook token never sent back to the browser");
+  await page.getByRole("button", { name: "Send test message" }).click();
+  await page.getByText(/Test message sent/).waitFor();
+  assert(discord.some((m) => /Test from/.test(m.content)), "test message arrived");
+  await page.goto(`${B}/dashboard/orders?id=${order.id}`);
+  const box = page.getByRole("region", { name: "Supplier" });
+  await box.locator("[data-supplier-sent=no]").waitFor();
+  await box.getByRole("button", { name: "Send to supplier" }).click();
+  await box.locator("[data-supplier-sent=yes]").waitFor();
+  const om = discord.find((m) => new RegExp(`New order #${order.number}`).test(m.content || ""));
+  assert(om, "order message arrived");
+  assert(om.content.includes("Austin, TX 78701") && om.content.includes("supplier.example/item/123") && om.content.includes("Robin Buyer"), "message has address with state, and the supplier's product link");
+  assert(!om.content.includes("buyer@test.dev"), "customer email isn't shared with the supplier");
+  assert(Array.isArray(om.allowed_mentions?.parse) && om.allowed_mentions.parse.length === 0, "no @mentions can fire");
+  ok("supplier Discord: bad link refused, token kept secret, test message + order posted (address, state, product link; no email, no pings)");
+
   // 4. the webhook records orders too, signed, and never twice
   const start = await page.evaluate(
     async ({ sl, pid }) =>
       (await fetch(`/api/public/stores/${sl}/order`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ lines: [{ productId: pid, qty: 1 }], customer: { name: "Webhook Buyer", email: "wh@test.dev", address: "2 Hook Rd", city: "Reno", zip: "89501", country: "US" }, visitor: "visitorwebhook1", exposed: [], forced: {} }),
+        body: JSON.stringify({ lines: [{ productId: pid, qty: 1 }], customer: { name: "Webhook Buyer", email: "wh@test.dev", address: "2 Hook Rd", city: "Reno", zip: "89501", country: "US", state: "TX" }, visitor: "visitorwebhook1", exposed: [], forced: {} }),
       })).json(),
     { sl: slug, pid: product.id },
   );
@@ -145,6 +189,13 @@ const WH_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_e2e";
   await page.getByRole("heading", { name: "Shipping policy" }).waitFor();
   await page.getByText(/within 2–4 business days of payment/).waitFor();
   await page.getByText(/help@juniper\.test/).first().waitFor();
+  await page.getByText(/hasn't updated for 15 days/).waitFor();
+  await page.goto(`${B}/store/${slug}/policies/returns`);
+  await page.getByText(/within 3 days of delivery/).waitFor();
+  await page.getByText(/can't accept returns or give refunds if you simply change your mind/).waitFor();
+  await page.goto(`${B}/store/${slug}`);
+  await page.getByText("Arrived damaged? We replace it").waitFor();
+  assert(!(await page.getByText(/30-day/).count()), "no 30-day returns promise anywhere on the shop");
   const html = (await page.content()).toLowerCase();
   assert(!html.includes("kovaz"), "policy pages are white-label");
   await shot("B03-policy");
@@ -161,6 +212,7 @@ const WH_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "whsec_test_e2e";
   assert(errors.length === 0, "no page errors: " + errors.join(" | "));
   ok("no console errors");
   await browser.close();
+  process.exit(0);
 })().catch((e) => {
   console.error("FAIL", e.message);
   process.exit(1);

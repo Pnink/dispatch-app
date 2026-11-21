@@ -29,7 +29,7 @@ function Checkout() {
   const live = mode !== "demo"; // Stripe: the shopper pays on Stripe's page
   const canceled = useSearchParams().get("canceled") === "1";
   const cart = useCart(slug);
-  const [c, setC] = useState<Customer>({ name: "", email: "", address: "", city: "", zip: "", country: "US" });
+  const [c, setC] = useState<Customer>({ name: "", email: "", address: "", city: "", zip: "", country: "US", state: "", phone: "" });
   const [method, setMethod] = useState<Method>("card");
   const [card, setCard] = useState({ number: "", expiry: "", cvc: "" });
   const [code, setCode] = useState("");
@@ -74,6 +74,7 @@ function Checkout() {
     if (!c.address.trim()) errs.address = "Required.";
     if (!c.city.trim()) errs.city = "Required.";
     if (!c.zip.trim()) errs.zip = "Required.";
+    if (["US", "CA", "AU"].includes(c.country) && !c.state?.trim()) errs.state = "Required.";
     setErrors(errs);
     setPayError("");
     if (Object.keys(errs).length) return;
@@ -116,8 +117,10 @@ function Checkout() {
           <div className="mt-3 grid gap-3 sm:grid-cols-6">
             {F({ k: "name", label: "Full name", auto: "name", className: "sm:col-span-6" })}
             {F({ k: "address", label: "Address", auto: "street-address", className: "sm:col-span-6" })}
-            {F({ k: "city", label: "City", auto: "address-level2", className: "sm:col-span-3" })}
-            {F({ k: "zip", label: "Postal code", auto: "postal-code", className: "sm:col-span-1" })}
+            {F({ k: "city", label: "City", auto: "address-level2", className: "sm:col-span-2" })}
+            {F({ k: "state", label: "State / province", auto: "address-level1", className: "sm:col-span-2" })}
+            {F({ k: "zip", label: "Postal code", auto: "postal-code", className: "sm:col-span-2" })}
+            {F({ k: "phone", label: "Phone (optional, for delivery problems)", auto: "tel", className: "sm:col-span-4" })}
             <div className="sm:col-span-2">
               <label htmlFor="co-country" className="mb-1 block text-xs opacity-70">Country</label>
               <select id="co-country" value={c.country} onChange={(e) => setC({ ...c, country: e.target.value })} className={input()}>

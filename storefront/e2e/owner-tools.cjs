@@ -31,7 +31,7 @@ const DATA_DIR = process.env.DATA_DIR;
         (await fetch(`/api/public/stores/${slug}/order`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ lines: [{ productId: pid, qty: 1 }], customer: { name: "T", email, address: "1 St", city: "X", zip: "1", country: "US" }, payment: { method: "card", number: "4242424242424242", expiry: "12/30", cvc: "123" }, visitor: "visitor123", exposed: [], forced: {} }),
+          body: JSON.stringify({ lines: [{ productId: pid, qty: 1 }], customer: { name: "T", email, address: "1 St", city: "X", zip: "1", country: "US", state: "TX" }, payment: { method: "card", number: "4242424242424242", expiry: "12/30", cvc: "123" }, visitor: "visitor123", exposed: [], forced: {} }),
         })).status,
       [slug, s0.products[0].id, email],
     );

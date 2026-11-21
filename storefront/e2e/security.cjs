@@ -56,7 +56,7 @@ function getWithHost(url, host, extra = {}) {
   assert(store, "need a published store from earlier suites");
   const p = store.products.find((x) => x.status === "active" && x.stock > 1);
   const base = `${B}/api/public/stores/${store.slug}`;
-  const customer = { name: "Eve", email: "eve@test.dev", address: "1 St", city: "X", zip: "1", country: "US" };
+  const customer = { name: "Eve", email: "eve@test.dev", address: "1 St", city: "X", zip: "1", country: "US", state: "TX" };
   const pay = { method: "card", number: "4242424242424242", expiry: "12/30", cvc: "123" };
   const tampered = await post(`${base}/order`, { lines: [{ productId: p.id, qty: 1, unitCents: 1, priceCents: 1 }], customer, payment: pay, visitor: "visitorabc", total: 1, exposed: [], forced: {} });
   const order = (await tampered.json()).order;

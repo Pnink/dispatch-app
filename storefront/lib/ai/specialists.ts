@@ -37,6 +37,7 @@ export type ProductFacts = {
 
 export type Context = {
   store: { name: string; category: string; headline: string; heroSub: string; story: string; tagline: string; freeShippingOverCents: number; shippingCents: number; published: boolean };
+  policies: { processingDays: string; deliveryDays: string; changeOfMindReturnDays: number; reportDamageWithinDays: number; lostAfterDaysWithoutTracking: number };
   products: ProductFacts[];
   sales: { orders: number; revenueCents: number; averageOrderCents: number; refunded: number; last30DaysOrders: number };
   discounts: { code: string; percent: number }[];
@@ -57,6 +58,7 @@ export function buildContext(s: Store): Context {
   const fmtVal = (kind: ExperimentKind, v: string | number) => (kind === "headline" ? String(v) : kind === "popup_offer" ? `${v}%` : `$${(Number(v) / 100).toFixed(2)}`);
   return {
     store: { name: s.name, category: s.category, headline: s.heroHeadline, heroSub: s.heroSub, story: s.story.body, tagline: s.tagline, freeShippingOverCents: s.freeShippingCents, shippingCents: s.shippingCents, published: s.published },
+    policies: { processingDays: s.business.processingDays, deliveryDays: s.business.deliveryDays, changeOfMindReturnDays: s.business.returnDays, reportDamageWithinDays: s.business.damageDays, lostAfterDaysWithoutTracking: s.business.lostDays },
     products: s.products.map((p) => ({
       id: p.id,
       title: p.title,
