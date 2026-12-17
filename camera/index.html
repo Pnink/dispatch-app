@@ -41,7 +41,7 @@
       linear-gradient(to right, transparent calc(33.33% - .5px), #ffffff55 calc(33.33% - .5px), #ffffff55 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff55 calc(66.66% - .5px), #ffffff55 calc(66.66% + .5px), transparent calc(66.66% + .5px)),
       linear-gradient(to bottom, transparent calc(33.33% - .5px), #ffffff55 calc(33.33% - .5px), #ffffff55 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff55 calc(66.66% - .5px), #ffffff55 calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
   .grid.on { display: block; }
-  #poseLayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .stamp-preview { position: absolute; right: 6%; bottom: 5%; font: 600 15px/1 "Courier New", monospace; color: #ff8a1f;
     text-shadow: 0 0 4px #ff5a00aa; letter-spacing: .08em; display: none; pointer-events: none; }
   .countdown { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
@@ -55,6 +55,11 @@
   .zoompill { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; background: #0008; padding: 3px; border-radius: 16px; }
   .zoompill button { width: 32px; height: 26px; border-radius: 13px; font-size: 12px; font-weight: 700; }
   .zoompill button.on { background: #ffffff2a; color: var(--accent); }
+
+  .hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%; text-align: center;
+    background: #000a; color: #ffd23f; padding: 6px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; display: none; pointer-events: none; }
+  .hint.good { color: #5be38a; }
+  #spotBtn.on { background: #ffd23f; color: #111; }
 
   /* bottom */
   .bottom { padding: 6px 0 calc(var(--safe-b) + 12px); z-index: 3; }
@@ -84,11 +89,6 @@
   .scrim.on { opacity: 1; pointer-events: auto; }
   .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 10px; scrollbar-width: none; }
   .tabs::-webkit-scrollbar { display: none; }
-  .poses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .pose { aspect-ratio: 3/4; background: #0f0e0d; border-radius: 10px; border: 2px solid transparent; display: flex; flex-direction: column;
-    align-items: center; justify-content: flex-end; padding: 4px; font-size: 10px; color: var(--mute); overflow: hidden; }
-  .pose canvas { width: 100%; flex: 1; min-height: 0; }
-  .pose.on { border-color: var(--accent); color: var(--ink); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
   .row small { color: var(--mute); display: block; margin-top: 2px; }
@@ -124,7 +124,7 @@
     <div style="display:flex;gap:6px">
       <button class="chip" id="gridBtn" title="Grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
       <button class="chip" id="timerBtn">Off</button>
-      <button class="chip" id="poseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2.2"/><path d="M12 7.5v7M12 9l-5 3M12 9l5-3M12 14.5l-3.5 6.5M12 14.5l3.5 6.5"/></svg>Pose</button>
+      <button class="chip" id="spotBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M12 8.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>AI Frame</button>
       <button class="chip" id="settingsBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
   </div>
@@ -134,7 +134,8 @@
       <video id="video" playsinline muted autoplay></video>
       <div class="vignette" id="vig"></div>
       <div class="grid" id="grid"></div>
-      <canvas id="poseLayer"></canvas>
+      <canvas id="overlay"></canvas>
+      <div class="hint" id="hint"></div>
       <div class="stamp-preview" id="stampPrev"></div>
       <div class="countdown" id="countdown"></div>
       <div class="zoompill" id="zoomPill"><button data-z="1" class="on">1×</button><button data-z="1.5">1.5</button><button data-z="2">2×</button></div>
@@ -159,20 +160,11 @@
 
 <div class="scrim" id="scrim"></div>
 
-<section class="sheet" id="poseSheet">
-  <header><h3>Pose guide</h3><button class="chip" id="poseOff">None</button></header>
-  <div class="tabs" id="poseTabs"></div>
-  <div class="body">
-    <div class="poses" id="poseGrid"></div>
-    <div class="row"><div>Guide opacity</div><div style="width:50%"><input type="range" id="poseOpacity" min="15" max="100" value="70"></div></div>
-    <div class="row"><div>Mirror guide</div><button class="sw" id="poseFlip"></button></div>
-    <div class="row"><div><div>Move &amp; resize</div><small>Drag the guide with one finger, pinch to resize. Double-tap to reset.</small></div></div>
-  </div>
-</section>
-
 <section class="sheet" id="settingsSheet">
   <header><h3>Settings</h3><button class="chip" id="settingsDone">Done</button></header>
   <div class="body">
+    <div class="row"><div><div>Crop to yellow box</div><small>When AI Frame is on, save the framing it suggests</small></div><button class="sw" id="cropSw"></button></div>
+    <div class="row"><div><div>Auto-shoot</div><small>Take the photo when the frame turns green and stays steady</small></div><button class="sw" id="autoSw"></button></div>
     <div class="row"><div><div>Look strength</div><small>How strong the film look is</small></div><div style="width:45%"><input type="range" id="strength" min="0" max="100" value="100"></div></div>
     <div class="row"><div><div>Grain</div></div><div style="width:45%"><input type="range" id="grain" min="0" max="100" value="35"></div></div>
     <div class="row"><div><div>Date stamp</div><small>Orange date in the corner</small></div><button class="sw" id="stampSw"></button></div>
@@ -217,8 +209,7 @@ const S = {
   timer: store.get('timer', 0), look: store.get('look', 'clean'), strength: store.get('strength', 100), grain: store.get('grain', 35),
   stamp: store.get('stamp', false), stampFmt: store.get('stampFmt', 'ymd'), border: store.get('border', 'none'), caption: store.get('caption', ''),
   flash: store.get('flash', false), mirror: store.get('mirror', true), zoom: 1,
-  pose: store.get('pose', null), poseOpacity: store.get('poseOpacity', 70), poseFlip: store.get('poseFlip', false),
-  poseX: 0, poseY: 0, poseScale: 1, busy: false
+  spot: store.get('spot', true), spotCrop: store.get('spotCrop', true), auto: store.get('auto', false), busy: false
 };
 const save = (...keys) => keys.forEach(k => store.set(k, S[k]));
 
@@ -297,103 +288,6 @@ function applyLook(ctx, w, h, l, k, grainAmt) {
   }
 }
 
-/* ---------------- poses ----------------
-   Original skeletal guides. Coordinates in a 100 x 160 box.
-   Keys: h head, n neck, ls/rs shoulders, le/re elbows, lw/rw wrists, lh/rh hips, lk/rk knees, la/ra ankles ("l" = viewer's left). */
-const base = { h: [50, 14], n: [50, 25], ls: [41, 29], rs: [59, 29], le: [37, 50], re: [63, 50], lw: [36, 70], rw: [64, 70], lh: [44, 78], rh: [56, 78], lk: [44, 111], rk: [56, 111], la: [44, 146], ra: [56, 146] };
-const P = o => Object.assign({}, base, o);
-function place(p, dx, dy, s, flip) {
-  const o = {};
-  for (const k in p) { let [x, y] = p[k]; if (flip) x = 100 - x; o[k] = [50 + (x - 50) * s + dx, 160 + (y - 160) * s + dy]; }
-  if (flip) { const sw = (a, b) => { const t = o[a]; o[a] = o[b]; o[b] = t; }; ['s', 'e', 'w', 'h', 'k', 'a'].forEach(j => { if (j !== 'h') sw('l' + j, 'r' + j); }); sw('lh', 'rh'); }
-  return o;
-}
-const SOLO = {
-  'Easy stand': P({}),
-  'Hand on hip': P({ re: [71, 51], rw: [59, 74] }),
-  'Both hips': P({ le: [29, 51], lw: [43, 74], re: [71, 51], rw: [57, 74] }),
-  'Walk': P({ le: [40, 50], lw: [46, 68], re: [62, 50], rw: [58, 69], lk: [41, 110], la: [36, 146], rk: [59, 109], ra: [62, 140] }),
-  'Lean': P({ h: [46, 15], n: [48, 26], ls: [39, 31], rs: [57, 28], lh: [42, 79], rh: [55, 76], lk: [40, 111], rk: [56, 110], la: [36, 146], ra: [58, 146], le: [33, 52], lw: [31, 72] }),
-  'Hair touch': P({ le: [30, 20], lw: [43, 9], re: [64, 50], rw: [63, 71] }),
-  'Both hands up': P({ le: [32, 17], lw: [42, 6], re: [68, 17], rw: [58, 6] }),
-  'Crossed legs': P({ lk: [48, 111], la: [56, 146], rk: [53, 111], ra: [45, 146] }),
-  'Arms folded': P({ le: [36, 50], lw: [58, 46], re: [64, 50], rw: [43, 47] }),
-  'Look away': P({ h: [55, 15], n: [52, 25], re: [68, 48], rw: [60, 36] }),
-  'Pockets': P({ le: [35, 52], lw: [43, 76], re: [65, 52], rw: [57, 76] }),
-  'Stride': P({ lk: [38, 112], la: [30, 146], rk: [61, 112], ra: [68, 146], le: [34, 50], lw: [30, 70], re: [66, 50], rw: [70, 70] }),
-  'Jump': P({ h: [50, 10], n: [50, 21], ls: [41, 25], rs: [59, 25], le: [30, 12], lw: [24, 0], re: [70, 12], rw: [76, 0], lh: [44, 74], rh: [56, 74], lk: [36, 96], rk: [64, 96], la: [42, 116], ra: [58, 116] }),
-  'Over shoulder': P({ h: [44, 14], n: [48, 25], ls: [40, 30], rs: [58, 28], le: [38, 52], lw: [40, 72], re: [60, 50], rw: [59, 71] })
-};
-const SIT = {
-  'Ledge': P({ lh: [44, 96], rh: [56, 96], h: [50, 32], n: [50, 43], ls: [41, 47], rs: [59, 47], le: [36, 68], lw: [40, 90], re: [64, 68], rw: [60, 90], lk: [42, 100], rk: [58, 100], la: [41, 140], ra: [60, 140] }),
-  'Knees up': P({ lh: [40, 132], rh: [52, 132], h: [44, 70], n: [44, 81], ls: [36, 85], rs: [53, 85], le: [44, 103], lw: [62, 104], re: [60, 101], rw: [68, 104], lk: [66, 100], rk: [70, 102], la: [76, 138], ra: [80, 140] }),
-  'Cross-legged': P({ lh: [43, 120], rh: [57, 120], h: [50, 56], n: [50, 67], ls: [41, 71], rs: [59, 71], le: [35, 92], lw: [38, 114], re: [65, 92], rw: [62, 114], lk: [28, 128], rk: [72, 128], la: [58, 134], ra: [42, 134] }),
-  'Chair lean': P({ lh: [44, 100], rh: [56, 100], h: [48, 35], n: [49, 46], ls: [40, 50], rs: [58, 50], le: [34, 70], lw: [40, 92], re: [66, 66], rw: [54, 40], lk: [62, 102], rk: [72, 104], la: [60, 142], ra: [74, 142] }),
-  'Steps': P({ lh: [44, 106], rh: [56, 106], h: [50, 44], n: [50, 55], ls: [41, 59], rs: [59, 59], le: [38, 80], lw: [46, 100], re: [63, 80], rw: [58, 100], lk: [40, 104], rk: [60, 112], la: [40, 140], ra: [62, 150] }),
-  'Squat': P({ lh: [42, 110], rh: [58, 110], h: [50, 54], n: [50, 65], ls: [41, 69], rs: [59, 69], le: [33, 88], lw: [42, 104], re: [67, 88], rw: [58, 104], lk: [32, 106], rk: [68, 106], la: [40, 146], ra: [60, 146] })
-};
-const SELFIE = {
-  'Mirror': P({ re: [72, 42], rw: [62, 20], le: [37, 52], lw: [40, 72] }),
-  'Mirror hip': P({ re: [72, 42], rw: [62, 20], le: [29, 51], lw: [43, 74], lh: [43, 79], rh: [55, 77] }),
-  'Arm out': P({ h: [48, 26], n: [49, 37], ls: [40, 41], rs: [58, 41], re: [74, 36], rw: [90, 26], le: [36, 62], lw: [37, 82], lh: [44, 88], rh: [56, 88], lk: [44, 121], rk: [56, 121], la: [44, 156], ra: [56, 156] }),
-  'Chin rest': P({ h: [50, 30], n: [50, 42], ls: [38, 47], rs: [62, 47], le: [44, 82], lw: [47, 37], re: [66, 74], rw: [62, 96], lh: [44, 110], rh: [56, 110], lk: [44, 140], rk: [56, 140], la: [44, 160], ra: [56, 160] }),
-  'Peace': P({ h: [50, 30], n: [50, 42], ls: [38, 47], rs: [62, 47], le: [30, 66], lw: [36, 30], re: [66, 74], rw: [64, 96], lh: [44, 110], rh: [56, 110], lk: [44, 140], rk: [56, 140], la: [44, 160], ra: [56, 160] })
-};
-function pair(a, b, opt = {}) {
-  const s = opt.s || .82;
-  return [place(a, -(opt.gap || 17), opt.dya || 0, s, false), place(b, (opt.gap || 17), opt.dyb || 0, opt.sb || s, false)];
-}
-const COUPLE = {
-  'Side by side': pair(P({ re: [64, 44], rw: [74, 36] }), P({ le: [36, 50], lw: [35, 70] })),
-  'Arm around': pair(P({ re: [70, 30], rw: [78, 28] }), P({ le: [32, 48], lw: [30, 64] }), { gap: 14 }),
-  'Forehead touch': pair(P({ h: [59, 15], n: [55, 26], re: [70, 44], rw: [76, 54] }), P({ h: [41, 16], n: [45, 27], le: [30, 44], lw: [24, 54] }), { gap: 13, sb: .78 }),
-  'Walking': pair(P({ re: [66, 50], rw: [72, 68], lk: [41, 110], la: [36, 146], rk: [59, 109], ra: [62, 140] }), P({ le: [34, 50], lw: [28, 68], lk: [41, 109], la: [38, 140], rk: [59, 110], ra: [64, 146] }), { gap: 16 }),
-  'Back hug': [place(P({ le: [36, 48], lw: [40, 66], re: [64, 48], rw: [60, 66] }), 0, 0, .8, false), place(P({ h: [56, 9], n: [53, 20], le: [34, 44], lw: [44, 48], re: [70, 44], rw: [56, 48] }), 6, -4, .86, false)],
-  'Cheek kiss': pair(P({ h: [56, 16], n: [53, 27] }), P({ h: [44, 14], n: [47, 25], le: [36, 40], lw: [30, 30] }), { gap: 12, sb: .8 }),
-  'Sit together': pair(SIT['Ledge'], SIT['Ledge'], { gap: 16, s: .8 })
-};
-const GROUP = {
-  'Three in a row': [place(P({}), -30, 0, .66), place(P({ le: [30, 30], lw: [24, 28] }), 0, 0, .7), place(P({ re: [70, 30], rw: [78, 28] }), 30, 0, .66)],
-  'Tiered': [place(SIT['Ledge'], -26, 0, .62), place(P({}), 0, -8, .72), place(SIT['Squat'], 26, 0, .62)],
-  'Four friends': [place(P({}), -36, 0, .56), place(P({ lw: [40, 10], le: [32, 20] }), -12, -4, .6), place(P({}), 12, -4, .6), place(P({ re: [68, 50], rw: [58, 74] }), 36, 0, .56)]
-};
-const POSE_SETS = { Solo: SOLO, Sitting: SIT, Selfie: SELFIE, Couple: COUPLE, Group: GROUP };
-function figuresOf(cat, name) {
-  const v = POSE_SETS[cat] && POSE_SETS[cat][name];
-  if (!v) return null;
-  return Array.isArray(v) ? v : [v];
-}
-
-function drawFigures(ctx, figs, W, H, opts) {
-  const { alpha = .7, flip = false, dx = 0, dy = 0, scale = 1, color = '255,255,255' } = opts;
-  // fit 100x160 box to height
-  const unit = Math.min(W / 100, H / 160) * .92 * scale;
-  const ox = W / 2 - 50 * unit + dx, oy = H - 160 * unit - H * .02 + dy;
-  const X = p => ox + (flip ? 100 - p[0] : p[0]) * unit, Y = p => oy + p[1] * unit;
-  ctx.save();
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const f of figs) {
-    const limb = (a, b, w) => { ctx.beginPath(); ctx.moveTo(X(f[a]), Y(f[a])); ctx.lineTo(X(f[b]), Y(f[b])); ctx.lineWidth = w * unit; ctx.stroke(); };
-    const chain = (ks, w) => { ctx.beginPath(); ctx.moveTo(X(f[ks[0]]), Y(f[ks[0]])); ks.slice(1).forEach(k => ctx.lineTo(X(f[k]), Y(f[k]))); ctx.lineWidth = w * unit; ctx.stroke(); };
-    // soft body fill
-    ctx.strokeStyle = `rgba(${color},${alpha * .28})`;
-    ctx.fillStyle = `rgba(${color},${alpha * .28})`;
-    ctx.beginPath(); ['ls', 'rs', 'rh', 'lh'].forEach((k, i) => ctx[i ? 'lineTo' : 'moveTo'](X(f[k]), Y(f[k]))); ctx.closePath(); ctx.fill();
-    ctx.lineWidth = 9 * unit; ctx.stroke();
-    chain(['ls', 'le', 'lw'], 9); chain(['rs', 're', 'rw'], 9); chain(['lh', 'lk', 'la'], 11); chain(['rh', 'rk', 'ra'], 11); limb('n', 'h', 6);
-    // crisp outline skeleton
-    ctx.strokeStyle = `rgba(${color},${alpha})`;
-    chain(['ls', 'le', 'lw'], 1.6); chain(['rs', 're', 'rw'], 1.6); chain(['lh', 'lk', 'la'], 1.6); chain(['rh', 'rk', 'ra'], 1.6);
-    ctx.beginPath(); ['ls', 'rs', 'rh', 'lh'].forEach((k, i) => ctx[i ? 'lineTo' : 'moveTo'](X(f[k]), Y(f[k]))); ctx.closePath(); ctx.lineWidth = 1.6 * unit; ctx.stroke();
-    limb('n', 'h', 1.6);
-    ctx.beginPath(); ctx.arc(X(f.h), Y(f.h), 6.5 * unit, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${color},${alpha * .28})`; ctx.fill(); ctx.lineWidth = 1.6 * unit; ctx.stroke();
-    ctx.fillStyle = `rgba(${color},${alpha})`;
-    for (const k of ['lw', 'rw', 'la', 'ra']) { ctx.beginPath(); ctx.arc(X(f[k]), Y(f[k]), 2.2 * unit, 0, Math.PI * 2); ctx.fill(); }
-  }
-  ctx.restore();
-}
-
 /* ---------------- camera ---------------- */
 const video = $('video'), frame = $('frame');
 let stream = null;
@@ -423,23 +317,13 @@ function layout() {
   if (h > H) { h = H; w = H * r; }
   frame.style.width = Math.round(w) + 'px'; frame.style.height = Math.round(h) + 'px';
   $('ratioBtn').textContent = RATIOS[S.ratio][0];
-  const pl = $('poseLayer'), dpr = devicePixelRatio || 1;
-  pl.width = Math.round(w * dpr); pl.height = Math.round(h * dpr);
-  applyZoom(); renderPose(); applyPreview();
+  const ov = $('overlay'), dpr = devicePixelRatio || 1;
+  ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr);
+  Spot.reset(); applyZoom(); applyPreview();
 }
 function applyZoom() {
   video.style.transform = (S.facing === 'user' ? 'scaleX(-1) ' : '') + `scale(${S.zoom})`;
   document.querySelectorAll('#zoomPill button').forEach(b => b.classList.toggle('on', +b.dataset.z === S.zoom));
-}
-function renderPose() {
-  const c = $('poseLayer'), ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, c.width, c.height);
-  $('poseBtn').classList.toggle('on', !!S.pose);
-  if (!S.pose) return;
-  const figs = figuresOf(S.pose[0], S.pose[1]);
-  if (!figs) return;
-  const dpr = devicePixelRatio || 1;
-  drawFigures(ctx, figs, c.width, c.height, { alpha: S.poseOpacity / 100, flip: S.poseFlip, dx: S.poseX * dpr, dy: S.poseY * dpr, scale: S.poseScale });
 }
 function applyPreview() {
   const l = lookById(S.look), k = S.strength / 100;
@@ -449,6 +333,7 @@ function applyPreview() {
   $('stampPrev').style.display = S.stamp ? 'block' : 'none';
   $('stampPrev').textContent = stampText();
   $('grid').classList.toggle('on', S.grid);
+  $('spotBtn').classList.toggle('on', S.spot);
   $('gridBtn').classList.toggle('on', S.grid);
   $('timerBtn').textContent = S.timer ? S.timer + 's' : 'Off';
   $('timerBtn').classList.toggle('on', !!S.timer);
@@ -483,12 +368,17 @@ async function shoot() {
   } finally { S.busy = false; }
 }
 
-function grabFrame() {
+function visibleRegion() {
   const vw = video.videoWidth, vh = video.videoHeight, r = RATIOS[S.ratio][1];
   let cw = vw, ch = vw / r;
   if (ch > vh) { ch = vh; cw = vh * r; }
   cw /= S.zoom; ch /= S.zoom;
-  const sx = (vw - cw) / 2, sy = (vh - ch) / 2;
+  return { sx: (vw - cw) / 2, sy: (vh - ch) / 2, cw, ch };
+}
+function grabFrame() {
+  let { sx, sy, cw, ch } = visibleRegion();
+  const b = S.spot && S.spotCrop ? Spot.box() : null;
+  if (b && b.w < .97) { sx += b.x * cw; sy += b.y * ch; cw *= b.w; ch *= b.h; }
   const maxSide = 3000, sc = Math.min(1, maxSide / Math.max(cw, ch));
   const c = document.createElement('canvas');
   c.width = Math.round(cw * sc); c.height = Math.round(ch * sc);
@@ -639,34 +529,10 @@ function buildLooks() {
     rail.appendChild(b);
   }
 }
-let poseCat = store.get('poseCat', 'Solo');
-function buildPoseSheet() {
-  const tabs = $('poseTabs'); tabs.innerHTML = '';
-  for (const cat of Object.keys(POSE_SETS)) {
-    const b = document.createElement('button'); b.className = 'chip' + (cat === poseCat ? ' on' : ''); b.textContent = cat;
-    b.onclick = () => { poseCat = cat; store.set('poseCat', cat); buildPoseSheet(); };
-    tabs.appendChild(b);
-  }
-  const grid = $('poseGrid'); grid.innerHTML = '';
-  for (const name of Object.keys(POSE_SETS[poseCat])) {
-    const on = S.pose && S.pose[0] === poseCat && S.pose[1] === name;
-    const b = document.createElement('button'); b.className = 'pose' + (on ? ' on' : '');
-    const c = document.createElement('canvas'); c.width = 150; c.height = 180;
-    b.appendChild(c); b.appendChild(document.createTextNode(name));
-    drawFigures(c.getContext('2d'), figuresOf(poseCat, name), 150, 180, { alpha: .95, color: on ? '232,163,61' : '239,231,214' });
-    b.onclick = () => { S.pose = [poseCat, name]; S.poseX = S.poseY = 0; S.poseScale = 1; save('pose'); renderPose(); buildPoseSheet(); };
-    grid.appendChild(b);
-  }
-  $('poseOpacity').value = S.poseOpacity;
-  $('poseFlip').classList.toggle('on', S.poseFlip);
-}
 function openSheet(id) { closeSheets(); $(id).classList.add('open'); $('scrim').classList.add('on'); }
 function closeSheets() { document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); $('scrim').classList.remove('on'); }
 $('scrim').onclick = closeSheets;
-$('poseBtn').onclick = () => { buildPoseSheet(); openSheet('poseSheet'); };
-$('poseOff').onclick = () => { S.pose = null; save('pose'); renderPose(); buildPoseSheet(); closeSheets(); };
-$('poseOpacity').oninput = e => { S.poseOpacity = +e.target.value; save('poseOpacity'); renderPose(); };
-$('poseFlip').onclick = () => { S.poseFlip = !S.poseFlip; save('poseFlip'); renderPose(); buildPoseSheet(); };
+$('spotBtn').onclick = () => { S.spot = !S.spot; save('spot'); Spot.reset(); applyPreview(); toast(S.spot ? 'AI Frame on' : 'AI Frame off'); };
 $('settingsBtn').onclick = () => openSheet('settingsSheet');
 $('settingsDone').onclick = closeSheets;
 $('ratioBtn').onclick = () => { S.ratio = (S.ratio + 1) % RATIOS.length; save('ratio'); layout(); };
@@ -680,7 +546,7 @@ document.querySelectorAll('#zoomPill button').forEach(b => b.onclick = () => { S
 $('strength').value = S.strength; $('strength').oninput = e => { S.strength = +e.target.value; save('strength'); applyPreview(); };
 $('grain').value = S.grain; $('grain').oninput = e => { S.grain = +e.target.value; save('grain'); };
 function bindSwitch(id, key, after) { const el = $(id); el.classList.toggle('on', S[key]); el.onclick = () => { S[key] = !S[key]; save(key); el.classList.toggle('on', S[key]); after && after(); }; }
-bindSwitch('stampSw', 'stamp', applyPreview); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
+bindSwitch('stampSw', 'stamp', applyPreview); bindSwitch('cropSw', 'spotCrop'); bindSwitch('autoSw', 'auto'); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
 function bindSeg(id, key, attr, after) {
   const btns = [...$(id).querySelectorAll('button')];
   const sync = () => btns.forEach(b => b.classList.toggle('on', b.dataset[attr] === S[key]));
@@ -691,36 +557,295 @@ bindSeg('stampFmt', 'stampFmt', 'f', applyPreview); bindSeg('borderSeg', 'border
 $('caption').value = S.caption; $('caption').oninput = e => { S.caption = e.target.value; save('caption'); };
 document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && e.target === document.body) { e.preventDefault(); shoot(); } });
 
-/* drag / pinch the pose guide */
-(() => {
-  const pts = new Map(); let start = null, lastTap = 0;
-  const snap = () => ({ x: S.poseX, y: S.poseY, s: S.poseScale, pts: [...pts.values()].map(p => ({ ...p })) });
-  frame.addEventListener('pointerdown', e => {
-    if (!S.pose || e.target.closest('button')) return;
-    frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = snap();
-    const now = Date.now(); if (now - lastTap < 300 && pts.size === 1) { S.poseX = S.poseY = 0; S.poseScale = 1; renderPose(); } lastTap = now;
-  });
-  frame.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId) || !start) return;
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const cur = [...pts.values()];
-    if (cur.length === 1 && start.pts.length === 1) { S.poseX = start.x + cur[0].x - start.pts[0].x; S.poseY = start.y + cur[0].y - start.pts[0].y; }
-    else if (cur.length >= 2 && start.pts.length >= 2) {
-      const d0 = Math.hypot(start.pts[0].x - start.pts[1].x, start.pts[0].y - start.pts[1].y), d1 = Math.hypot(cur[0].x - cur[1].x, cur[0].y - cur[1].y);
-      S.poseScale = Math.max(.35, Math.min(2.5, start.s * d1 / (d0 || 1)));
+
+/* ---------------- AI Frame ----------------
+   Looks at the live view a few times a second and finds the strongest composition inside it.
+   Everything runs on the phone: a small object detector (cars, boats, birds, animals...) plus
+   image analysis for what stands out, the horizon line, clutter at the edges and blown-out light.
+   Box coordinates are 0..1 in the un-mirrored visible region (the same region grabFrame saves). */
+const Spot = (() => {
+  const AW = 120;                       // analysis width in pixels
+  const ac = document.createElement('canvas'), actx = ac.getContext('2d', { willReadFrequently: true });
+  const SUBJECTS = new Set(['car', 'truck', 'motorcycle', 'bicycle', 'bus', 'train', 'boat', 'airplane', 'bird', 'dog', 'cat', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'bench', 'potted plant']);
+  let target = null, shown = null, horizon = null, horizonMiss = 0, dets = [], detector = null, detState = 'idle', tick = 0;
+  let steadySince = 0, lastAuto = 0, hintText = '', good = false;
+
+  async function loadDetector() {
+    if (detState !== 'idle') return; detState = 'loading';
+    try {
+      const { FilesetResolver, ObjectDetector } = await import('./vendor/vision_bundle.mjs');
+      const fs = await FilesetResolver.forVisionTasks(new URL('vendor/wasm', location.href).href.replace(/\/$/, ''));
+      const opts = d => ({ baseOptions: { modelAssetPath: 'vendor/efficientdet_lite0.tflite', delegate: d }, runningMode: 'VIDEO', scoreThreshold: .45, maxResults: 6 });
+      try { detector = await ObjectDetector.createFromOptions(fs, opts('GPU')); }
+      catch { detector = await ObjectDetector.createFromOptions(fs, opts('CPU')); }
+      detState = 'ready';
+    } catch (e) { console.warn('detector unavailable', e); detState = 'failed'; }
+  }
+
+  function detect(reg) {
+    if (!detector || video.readyState < 2) return;
+    try {
+      const res = detector.detectForVideo(video, performance.now());
+      dets = [];
+      for (const d of res.detections || []) {
+        const c = d.categories && d.categories[0]; if (!c) continue;
+        const bb = d.boundingBox;
+        const x = (bb.originX - reg.sx) / reg.cw, y = (bb.originY - reg.sy) / reg.ch, w = bb.width / reg.cw, h = bb.height / reg.ch;
+        if (x + w < 0 || y + h < 0 || x > 1 || y > 1) continue;
+        dets.push({ label: c.categoryName, score: c.score, x, y, w, h, subject: SUBJECTS.has(c.categoryName) });
+      }
+    } catch (e) { /* skip this frame */ }
+  }
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  function boxBlur(src, W, H, r) {
+    const tmp = new Float32Array(W * H), out = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) { let acc = 0; const o = y * W;
+      for (let x = -r; x <= r; x++) acc += src[o + clamp(x, 0, W - 1)];
+      for (let x = 0; x < W; x++) { tmp[o + x] = acc / (2 * r + 1); acc += src[o + clamp(x + r + 1, 0, W - 1)] - src[o + clamp(x - r, 0, W - 1)]; } }
+    for (let x = 0; x < W; x++) { let acc = 0;
+      for (let y = -r; y <= r; y++) acc += tmp[clamp(y, 0, H - 1) * W + x];
+      for (let y = 0; y < H; y++) { out[y * W + x] = acc / (2 * r + 1); acc += tmp[clamp(y + r + 1, 0, H - 1) * W + x] - tmp[clamp(y - r, 0, H - 1) * W + x]; } }
+    return out;
+  }
+  function integral(src, W, H) {
+    const I = new Float64Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++) { let row = 0;
+      for (let x = 0; x < W; x++) { row += src[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; } }
+    return I;
+  }
+  const area = (I, W, x0, y0, x1, y1) => I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0];
+
+  function findHorizon(Lb, W, H) {
+    // strongest vertical brightness change per column, then a robust straight-line fit
+    const pts = [];
+    for (let x = 1; x < W - 1; x += 2) {
+      let best = 0, by = -1;
+      for (let y = Math.round(H * .08); y < Math.round(H * .92); y++) {
+        const g = Math.abs(Lb[(y + 2) * W + x] - Lb[(y - 2) * W + x]) || 0;
+        if (g > best) { best = g; by = y; }
+      }
+      if (best > 14) pts.push([x, by]);
     }
-    renderPose();
-  });
-  const up = e => { pts.delete(e.pointerId); start = pts.size ? snap() : null; };
-  frame.addEventListener('pointerup', up); frame.addEventListener('pointercancel', up);
+    if (pts.length < W / 5) return null;
+    let bestLine = null, bestIn = 0;
+    for (let it = 0; it < 80; it++) {
+      const a = pts[(Math.random() * pts.length) | 0], b = pts[(Math.random() * pts.length) | 0];
+      if (Math.abs(a[0] - b[0]) < W / 4) continue;
+      const m = (b[1] - a[1]) / (b[0] - a[0]); if (Math.abs(m) > .2) continue;
+      const c = a[1] - m * a[0];
+      let n = 0; for (const p of pts) if (Math.abs(p[1] - (m * p[0] + c)) < 2.2) n++;
+      if (n > bestIn) { bestIn = n; bestLine = [m, c]; }
+    }
+    if (!bestLine || bestIn < Math.max(10, (W / 2) * .6)) return null;
+    // refine with least squares on inliers
+    let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0;
+    for (const p of pts) if (Math.abs(p[1] - (bestLine[0] * p[0] + bestLine[1])) < 2.2) { sx += p[0]; sy += p[1]; sxx += p[0] * p[0]; sxy += p[0] * p[1]; n++; }
+    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), c = (sy - m * sx) / n;
+    const yMid = (c + m * W / 2) / H;
+    if (yMid < .15 || yMid > .85) return null;
+    // a real horizon has open sky (brighter, smoother) above it
+    let up = 0, nu = 0, dn = 0, nd = 0;
+    for (let x = 0; x < W; x += 3) { const yl = m * x + c;
+      for (let y = 0; y < H; y += 3) { const v = Lb[y * W + x]; if (y < yl - 3) { up += v; nu++; } else if (y > yl + 3) { dn += v; nd++; } } }
+    if (!nu || !nd || up / nu < dn / nd + 12) return null;
+    return { y: yMid, angle: Math.atan(m) * 180 / Math.PI, m: m * W / H, c: c / H };
+  }
+
+  function analyze() {
+    if (!S.spot || !video.videoWidth || video.readyState < 2) return;
+    const reg = visibleRegion();
+    if (detState === 'ready' && tick++ % 2 === 0) detect(reg);
+    const r = RATIOS[S.ratio][1], W = AW, H = Math.round(AW / r), N = W * H;
+    if (ac.width !== W || ac.height !== H) { ac.width = W; ac.height = H; }
+    actx.drawImage(video, reg.sx, reg.sy, reg.cw, reg.ch, 0, 0, W, H);
+    const px = actx.getImageData(0, 0, W, H).data;
+    const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N), clip = new Float32Array(N);
+    let mL = 0, mA = 0, mB = 0;
+    for (let i = 0, p = 0; i < N; i++, p += 4) {
+      const R = px[p], G = px[p + 1], Bl = px[p + 2];
+      L[i] = .299 * R + .587 * G + .114 * Bl; A[i] = R - G; B[i] = (R + G) / 2 - Bl;
+      clip[i] = (R > 250 && G > 250 && Bl > 250) || L[i] < 8 ? 1 : 0;
+      mL += L[i]; mA += A[i]; mB += B[i];
+    }
+    mL /= N; mA /= N; mB /= N;
+    const Lb = boxBlur(L, W, H, 1);
+    // what stands out: local contrast + colour that differs from the scene average
+    const G = new Float32Array(N), C = new Float32Array(N);
+    let gMax = 1e-3, cMax = 1e-3;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x;
+      const gx = Lb[i + 1] - Lb[i - 1], gy = Lb[i + W] - Lb[i - W];
+      G[i] = Math.sqrt(gx * gx + gy * gy); if (G[i] > gMax) gMax = G[i];
+    }
+    for (let i = 0; i < N; i++) {
+      const da = A[i] - mA, db = B[i] - mB, dl = L[i] - mL;
+      C[i] = Math.sqrt(da * da + db * db + .25 * dl * dl); if (C[i] > cMax) cMax = C[i];
+    }
+    const Gs = boxBlur(G, W, H, 3), Cs = boxBlur(C, W, H, 2);
+    let sal = new Float32Array(N), sMean = 0;
+    for (let i = 0; i < N; i++) { sal[i] = .45 * Gs[i] / gMax + .55 * Cs[i] / cMax; sMean += sal[i]; }
+    sMean /= N;
+    let sMax = 1e-3;
+    for (let i = 0; i < N; i++) { sal[i] = Math.max(0, sal[i] - sMean * .9); if (sal[i] > sMax) sMax = sal[i]; }
+    for (let i = 0; i < N; i++) sal[i] /= sMax;
+    // detected subjects (cars, animals, boats...) count strongly
+    const subj = dets.filter(d => d.subject).sort((a, b) => b.w * b.h * b.score - a.w * a.h * a.score)[0] || null;
+    for (const d of dets) {
+      const wgt = (d.subject ? 1.2 : .4) * d.score;
+      const x0 = clamp(Math.floor(d.x * W), 0, W), x1 = clamp(Math.ceil((d.x + d.w) * W), 0, W), y0 = clamp(Math.floor(d.y * H), 0, H), y1 = clamp(Math.ceil((d.y + d.h) * H), 0, H);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) sal[y * W + x] += wgt;
+    }
+    sal = boxBlur(sal, W, H, 2);
+    // horizon (smoothed over time)
+    const h = findHorizon(Lb, W, H);
+    if (h) { horizon = horizon ? { y: horizon.y * .6 + h.y * .4, angle: horizon.angle * .6 + h.angle * .4, m: horizon.m * .6 + h.m * .4, c: horizon.c * .6 + h.c * .4 } : h; horizonMiss = 0; }
+    else if (++horizonMiss > 4) horizon = null;
+
+    const X = new Float32Array(N), Y = new Float32Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; X[i] = sal[i] * x; Y[i] = sal[i] * y; }
+    const I = integral(sal, W, H), IX = integral(X, W, H), IY = integral(Y, W, H), IC = integral(clip, W, H);
+    const tot = area(I, W, 0, 0, W, H) + 1e-6;
+
+    const score = (x0, y0, cw, ch) => {
+      const x1 = x0 + cw, y1 = y0 + ch, inside = area(I, W, x0, y0, x1, y1) + 1e-6;
+      const sIn = inside / tot;
+      // stuff cut in half by the edges of the frame
+      const b = 2, ring = inside - area(I, W, x0 + b, y0 + b, x1 - b, y1 - b);
+      const cut = ring / ((2 * (cw + ch) - 4 * b) * b);
+      // where the visual weight sits: on a third, or centred for a strong subject
+      const cx = (area(IX, W, x0, y0, x1, y1) / inside - x0) / cw, cy = (area(IY, W, x0, y0, x1, y1) / inside - y0) / ch;
+      let dT = 9; for (const tx of [1 / 3, 2 / 3]) for (const ty of [1 / 3, 2 / 3]) dT = Math.min(dT, Math.hypot(cx - tx, cy - ty));
+      const thirds = clamp(1 - dT / .22, 0, 1), centre = clamp(1 - Math.hypot(cx - .5, cy - .5) / .22, 0, 1);
+      const comp = Math.max(thirds, centre * (subj ? .9 : .55));
+      // horizon on a third line, not through the middle
+      let hor = 0;
+      if (horizon) {
+        const hy = (horizon.y * H - y0) / ch;
+        if (hy > 0 && hy < 1) hor = clamp(1 - Math.min(Math.abs(hy - 1 / 3), Math.abs(hy - 2 / 3)) / .16, 0, 1) - (Math.abs(hy - .5) < .07 ? .6 : 0);
+        else hor = -.2;
+      }
+      const clipF = area(IC, W, x0, y0, x1, y1) / (cw * ch);
+      const s = cw / W;
+      let size = .9 * s;
+      if (subj) {
+        const fill = subj.w / s;
+        size += .8 * clamp(1 - Math.abs(fill - .55) / .4, 0, 1);
+        // keep the whole subject in
+        const sx0 = subj.x * W, sx1 = (subj.x + subj.w) * W, sy0 = subj.y * H, sy1 = (subj.y + subj.h) * H;
+        if (sx0 < x0 - 1 || sx1 > x1 + 1 || sy0 < y0 - 1 || sy1 > y1 + 1) size -= 1.2;
+      }
+      return 1.5 * sIn - 1.3 * cut + 1.0 * comp + .8 * hor - 1.5 * clipF + size;
+    };
+
+    let best = null;
+    for (const s of [1, .92, .84, .76, .68, .6, .52]) {
+      const cw = Math.round(W * s), ch = Math.round(H * s), step = Math.max(2, Math.round(W * .04));
+      const xs = [], ys = [];
+      for (let x = 0; x <= W - cw; x += step) xs.push(x); if (xs[xs.length - 1] !== W - cw) xs.push(W - cw);
+      for (let y = 0; y <= H - ch; y += step) ys.push(y); if (ys[ys.length - 1] !== H - ch) ys.push(H - ch);
+      for (const x of xs) for (const y of ys) {
+        const v = score(x, y, cw, ch);
+        if (!best || v > best.v) best = { v, x: x / W, y: y / H, w: cw / W, h: ch / H };
+      }
+    }
+    // stick with the current suggestion unless the new one is clearly better
+    if (target) {
+      const cur = score(Math.round(target.x * W), Math.round(target.y * H), Math.round(target.w * W), Math.round(target.h * H));
+      if (best.v < cur + .06) best = { ...target, v: cur };
+    }
+    target = best;
+    makeHint(subj);
+  }
+
+  function makeHint(subj) {
+    const t = target, mir = S.facing === 'user';
+    const name = subj ? subj.label.replace(/^\w/, c => c.toUpperCase()) + ' · ' : '';
+    good = false;
+    if (horizon && Math.abs(horizon.angle) > 1.6) {
+      hintText = `${name}Level the horizon — turn ${(horizon.angle > 0) !== mir ? 'clockwise ↻' : 'counter-clockwise ↺'}`;
+    } else if (t) {
+      const dx = (t.x + t.w / 2 - .5) * (mir ? -1 : 1), dy = t.y + t.h / 2 - .5;
+      if (t.w > .96) { hintText = name + 'Great framing — take it'; good = true; }
+      else if (Math.abs(dx) > .06 || Math.abs(dy) > .06) {
+        const parts = [];
+        if (Math.abs(dx) > .06) parts.push(dx > 0 ? 'pan right →' : '← pan left');
+        if (Math.abs(dy) > .06) parts.push(dy > 0 ? 'tilt down ↓' : 'tilt up ↑');
+        hintText = name + parts.join(', ') + (t.w < .85 ? ', then zoom in' : '');
+      } else if (t.w < .85) hintText = name + 'Zoom in or step closer';
+      else { hintText = name + 'Great framing — take it'; good = true; }
+    }
+    if (S.spotCrop && !good && t && t.w <= .96) hintText += ' (or just shoot — it saves the yellow box)';
+  }
+
+  function draw() {
+    requestAnimationFrame(draw);
+    const c = $('overlay'), ctx = c.getContext('2d'), Wc = c.width, Hc = c.height;
+    ctx.clearRect(0, 0, Wc, Hc);
+    const hint = $('hint');
+    if (!S.spot || !target) { hint.style.display = 'none'; return; }
+    if (!shown) shown = { ...target };
+    for (const k of ['x', 'y', 'w', 'h']) shown[k] += (target[k] - shown[k]) * .18;
+    const mir = S.facing === 'user';
+    let x = shown.x * Wc, y = shown.y * Hc, w = shown.w * Wc, h = shown.h * Hc;
+    if (mir) x = Wc - x - w;
+    const dpr = devicePixelRatio || 1, col = good ? '#5be38a' : '#ffd23f';
+    // dim outside the box
+    if (shown.w < .97) {
+      ctx.fillStyle = 'rgba(0,0,0,.38)';
+      ctx.beginPath(); ctx.rect(0, 0, Wc, Hc); ctx.rect(x, y, w, h); ctx.fill('evenodd');
+    }
+    // box + corner brackets
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5 * dpr; ctx.strokeRect(x, y, w, h);
+    const L = Math.min(w, h) * .12; ctx.lineWidth = 4 * dpr; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y + L); ctx.lineTo(x, y); ctx.lineTo(x + L, y);
+    ctx.moveTo(x + w - L, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + L);
+    ctx.moveTo(x + w, y + h - L); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - L, y + h);
+    ctx.moveTo(x + L, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - L);
+    ctx.stroke();
+    // thirds inside the box
+    ctx.strokeStyle = good ? 'rgba(91,227,138,.35)' : 'rgba(255,210,63,.35)'; ctx.lineWidth = 1 * dpr;
+    ctx.beginPath();
+    for (const f of [1 / 3, 2 / 3]) { ctx.moveTo(x + w * f, y); ctx.lineTo(x + w * f, y + h); ctx.moveTo(x, y + h * f); ctx.lineTo(x + w, y + h * f); }
+    ctx.stroke();
+    // horizon line
+    if (horizon) {
+      const m = mir ? -horizon.m : horizon.m, cc = mir ? horizon.c + horizon.m : horizon.c;
+      const level = Math.abs(horizon.angle) <= 1.6;
+      ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.strokeStyle = level ? 'rgba(91,227,138,.8)' : 'rgba(255,120,80,.9)'; ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath(); ctx.moveTo(0, cc * Hc); ctx.lineTo(Wc, (cc + m) * Hc); ctx.stroke(); ctx.setLineDash([]);
+    }
+    // detected subjects
+    ctx.font = `600 ${11 * dpr}px -apple-system, system-ui, sans-serif`; ctx.textBaseline = 'bottom';
+    for (const d of dets) if (d.subject) {
+      let dx = d.x * Wc; const dw = d.w * Wc; if (mir) dx = Wc - dx - dw;
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1 * dpr; ctx.setLineDash([3 * dpr, 4 * dpr]);
+      ctx.strokeRect(dx, d.y * Hc, dw, d.h * Hc); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(d.label, dx + 4 * dpr, d.y * Hc - 2 * dpr);
+    }
+    hint.style.display = hintText ? 'block' : 'none';
+    hint.textContent = hintText; hint.classList.toggle('good', good);
+    // auto-shoot once it has been green and steady for a moment
+    const now = performance.now();
+    if (good && S.auto) { if (!steadySince) steadySince = now; if (now - steadySince > 1200 && now - lastAuto > 4000 && !S.busy) { lastAuto = now; steadySince = 0; shoot(); } }
+    else steadySince = 0;
+  }
+
+  return {
+    start() { loadDetector(); setInterval(() => { try { analyze(); } catch (e) { console.warn(e); } }, 220); requestAnimationFrame(draw); },
+    reset() { target = shown = horizon = null; dets = []; hintText = ''; good = false; },
+    box() { return target && S.spot ? { x: target.x, y: target.y, w: target.w, h: target.h } : null; }
+  };
 })();
+
 
 /* ---------------- boot ---------------- */
 buildLooks();
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 300));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!stream || !stream.active)) startCamera(); });
-layout(); refreshThumb(); startCamera();
+layout(); refreshThumb(); startCamera(); Spot.start();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
