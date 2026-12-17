@@ -41,7 +41,7 @@
       linear-gradient(to right, transparent calc(33.33% - .5px), #ffffff55 calc(33.33% - .5px), #ffffff55 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff55 calc(66.66% - .5px), #ffffff55 calc(66.66% + .5px), transparent calc(66.66% + .5px)),
       linear-gradient(to bottom, transparent calc(33.33% - .5px), #ffffff55 calc(33.33% - .5px), #ffffff55 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff55 calc(66.66% - .5px), #ffffff55 calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
   .grid.on { display: block; }
-  #overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  
   .stamp-preview { position: absolute; right: 6%; bottom: 5%; font: 600 15px/1 "Courier New", monospace; color: #ff8a1f;
     text-shadow: 0 0 4px #ff5a00aa; letter-spacing: .08em; display: none; pointer-events: none; }
   .countdown { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
@@ -59,6 +59,23 @@
   .hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%; text-align: center;
     background: #000a; color: #ffd23f; padding: 6px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; display: none; pointer-events: none; }
   .hint.good { color: #5be38a; }
+  .aibox { position: absolute; display: none; pointer-events: none; border: 1.5px solid #ffd23f; border-radius: 3px;
+    box-shadow: 0 0 0 200vmax rgba(0,0,0,.38);
+    background: linear-gradient(to right, transparent 33.1%, #ffd23f30 33.1%, #ffd23f30 33.5%, transparent 33.5%, transparent 66.5%, #ffd23f30 66.5%, #ffd23f30 66.9%, transparent 66.9%),
+                linear-gradient(to bottom, transparent 33.1%, #ffd23f30 33.1%, #ffd23f30 33.5%, transparent 33.5%, transparent 66.5%, #ffd23f30 66.5%, #ffd23f30 66.9%, transparent 66.9%);
+    transition: left .45s ease, top .45s ease, width .45s ease, height .45s ease, border-color .3s, box-shadow .3s; will-change: left, top, width, height; }
+  .aibox.full { box-shadow: none; }
+  .aibox i { position: absolute; width: 22px; height: 22px; border: 0 solid #ffd23f; transition: border-color .3s; }
+  .aibox .tl { left: -3px; top: -3px; border-width: 4px 0 0 4px; border-top-left-radius: 4px; }
+  .aibox .tr { right: -3px; top: -3px; border-width: 4px 4px 0 0; border-top-right-radius: 4px; }
+  .aibox .bl { left: -3px; bottom: -3px; border-width: 0 0 4px 4px; border-bottom-left-radius: 4px; }
+  .aibox .br { right: -3px; bottom: -3px; border-width: 0 4px 4px 0; border-bottom-right-radius: 4px; }
+  .aibox.good, .aibox.good i { border-color: #5be38a; }
+  .hline { position: absolute; left: -10%; width: 120%; height: 0; border-top: 1.5px dashed rgba(255,120,80,.9); display: none; pointer-events: none;
+    transition: top .4s ease, transform .4s ease; }
+  .hline.level { border-top-color: rgba(91,227,138,.85); }
+  .det { position: absolute; border: 1px dashed rgba(255,255,255,.55); border-radius: 3px; pointer-events: none; }
+  .det::before { content: attr(data-label); position: absolute; left: 0; top: -17px; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; }
   #spotBtn.on { background: #ffd23f; color: #111; }
 
   /* bottom */
@@ -134,7 +151,9 @@
       <video id="video" playsinline muted autoplay></video>
       <div class="vignette" id="vig"></div>
       <div class="grid" id="grid"></div>
-      <canvas id="overlay"></canvas>
+      <div id="dets"></div>
+      <div class="hline" id="hline"></div>
+      <div class="aibox" id="aibox"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
       <div class="hint" id="hint"></div>
       <div class="stamp-preview" id="stampPrev"></div>
       <div class="countdown" id="countdown"></div>
@@ -165,6 +184,7 @@
   <div class="body">
     <div class="row"><div><div>Crop to yellow box</div><small>When AI Frame is on, save the framing it suggests</small></div><button class="sw" id="cropSw"></button></div>
     <div class="row"><div><div>Auto-shoot</div><small>Take the photo when the frame turns green and stays steady</small></div><button class="sw" id="autoSw"></button></div>
+    <div class="row"><div><div>4K camera</div><small>Sharper photos, but the preview can lag on older phones</small></div><button class="sw" id="hiresSw"></button></div>
     <div class="row"><div><div>Look strength</div><small>How strong the film look is</small></div><div style="width:45%"><input type="range" id="strength" min="0" max="100" value="100"></div></div>
     <div class="row"><div><div>Grain</div></div><div style="width:45%"><input type="range" id="grain" min="0" max="100" value="35"></div></div>
     <div class="row"><div><div>Date stamp</div><small>Orange date in the corner</small></div><button class="sw" id="stampSw"></button></div>
@@ -209,7 +229,7 @@ const S = {
   timer: store.get('timer', 0), look: store.get('look', 'clean'), strength: store.get('strength', 100), grain: store.get('grain', 35),
   stamp: store.get('stamp', false), stampFmt: store.get('stampFmt', 'ymd'), border: store.get('border', 'none'), caption: store.get('caption', ''),
   flash: store.get('flash', false), mirror: store.get('mirror', true), zoom: 1,
-  spot: store.get('spot', true), spotCrop: store.get('spotCrop', true), auto: store.get('auto', false), busy: false
+  spot: store.get('spot', true), hires: store.get('hires', false), spotCrop: store.get('spotCrop', true), auto: store.get('auto', false), busy: false
 };
 const save = (...keys) => keys.forEach(k => store.set(k, S[k]));
 
@@ -298,7 +318,7 @@ async function startCamera() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: { ideal: S.facing }, width: { ideal: 3840 }, height: { ideal: 2160 } }
+      video: { facingMode: { ideal: S.facing }, width: { ideal: S.hires ? 3840 : 1920 }, height: { ideal: S.hires ? 2160 : 1080 } }
     });
     video.srcObject = stream;
     await video.play().catch(() => {});
@@ -317,8 +337,6 @@ function layout() {
   if (h > H) { h = H; w = H * r; }
   frame.style.width = Math.round(w) + 'px'; frame.style.height = Math.round(h) + 'px';
   $('ratioBtn').textContent = RATIOS[S.ratio][0];
-  const ov = $('overlay'), dpr = devicePixelRatio || 1;
-  ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr);
   Spot.reset(); applyZoom(); applyPreview();
 }
 function applyZoom() {
@@ -546,7 +564,7 @@ document.querySelectorAll('#zoomPill button').forEach(b => b.onclick = () => { S
 $('strength').value = S.strength; $('strength').oninput = e => { S.strength = +e.target.value; save('strength'); applyPreview(); };
 $('grain').value = S.grain; $('grain').oninput = e => { S.grain = +e.target.value; save('grain'); };
 function bindSwitch(id, key, after) { const el = $(id); el.classList.toggle('on', S[key]); el.onclick = () => { S[key] = !S[key]; save(key); el.classList.toggle('on', S[key]); after && after(); }; }
-bindSwitch('stampSw', 'stamp', applyPreview); bindSwitch('cropSw', 'spotCrop'); bindSwitch('autoSw', 'auto'); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
+bindSwitch('stampSw', 'stamp', applyPreview); bindSwitch('cropSw', 'spotCrop'); bindSwitch('autoSw', 'auto'); bindSwitch('hiresSw', 'hires', () => startCamera()); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
 function bindSeg(id, key, attr, after) {
   const btns = [...$(id).querySelectorAll('button')];
   const sync = () => btns.forEach(b => b.classList.toggle('on', b.dataset[attr] === S[key]));
@@ -559,286 +577,87 @@ document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code ==
 
 
 /* ---------------- AI Frame ----------------
-   Looks at the live view a few times a second and finds the strongest composition inside it.
-   Everything runs on the phone: a small object detector (cars, boats, birds, animals...) plus
-   image analysis for what stands out, the horizon line, clutter at the edges and blown-out light.
-   Box coordinates are 0..1 in the un-mirrored visible region (the same region grabFrame saves). */
+   The analysis runs in frame-worker.js (a background thread) so the preview never stutters.
+   Here we just hand it a small snapshot of the view a few times a second and move the yellow
+   box (plain CSS, which phones animate smoothly). Box coordinates are 0..1 in the un-mirrored
+   visible region, the same region grabFrame() saves. */
 const Spot = (() => {
-  const AW = 120;                       // analysis width in pixels
-  const ac = document.createElement('canvas'), actx = ac.getContext('2d', { willReadFrequently: true });
-  const SUBJECTS = new Set(['car', 'truck', 'motorcycle', 'bicycle', 'bus', 'train', 'boat', 'airplane', 'bird', 'dog', 'cat', 'horse', 'sheep', 'cow', 'elephant', 'bear', 'zebra', 'giraffe', 'bench', 'potted plant']);
-  let target = null, shown = null, horizon = null, horizonMiss = 0, dets = [], detector = null, detState = 'idle', tick = 0;
-  let steadySince = 0, lastAuto = 0, hintText = '', good = false;
+  const FW = 240;                                   // width of the snapshot sent to the worker
+  const snap = document.createElement('canvas'), sctx = snap.getContext('2d', { willReadFrequently: true });
+  let worker = null, waiting = false, spare = null, last = null, goodSince = 0, lastAuto = 0, nextAt = 0;
+  const boxEl = $('aibox'), hintEl = $('hint'), horEl = $('hline'), detLayer = $('dets');
 
-  async function loadDetector() {
-    if (detState !== 'idle') return; detState = 'loading';
-    try {
-      const { FilesetResolver, ObjectDetector } = await import('./vendor/vision_bundle.mjs');
-      const fs = await FilesetResolver.forVisionTasks(new URL('vendor/wasm', location.href).href.replace(/\/$/, ''));
-      const opts = d => ({ baseOptions: { modelAssetPath: 'vendor/efficientdet_lite0.tflite', delegate: d }, runningMode: 'VIDEO', scoreThreshold: .45, maxResults: 6 });
-      try { detector = await ObjectDetector.createFromOptions(fs, opts('GPU')); }
-      catch { detector = await ObjectDetector.createFromOptions(fs, opts('CPU')); }
-      detState = 'ready';
-    } catch (e) { console.warn('detector unavailable', e); detState = 'failed'; }
+  function frameReady() {
+    return S.spot && worker && video.videoWidth && video.readyState >= 2 && document.visibilityState === 'visible'
+      && !$('galPage').classList.contains('open') && !$('viewPage').classList.contains('open');
   }
-
-  function detect(reg) {
-    if (!detector || video.readyState < 2) return;
-    try {
-      const res = detector.detectForVideo(video, performance.now());
-      dets = [];
-      for (const d of res.detections || []) {
-        const c = d.categories && d.categories[0]; if (!c) continue;
-        const bb = d.boundingBox;
-        const x = (bb.originX - reg.sx) / reg.cw, y = (bb.originY - reg.sy) / reg.ch, w = bb.width / reg.cw, h = bb.height / reg.ch;
-        if (x + w < 0 || y + h < 0 || x > 1 || y > 1) continue;
-        dets.push({ label: c.categoryName, score: c.score, x, y, w, h, subject: SUBJECTS.has(c.categoryName) });
-      }
-    } catch (e) { /* skip this frame */ }
+  function pump() {
+    setTimeout(pump, 60);
+    if (waiting || !frameReady() || performance.now() < nextAt) return;
+    const reg = visibleRegion(), r = RATIOS[S.ratio][1];
+    const w = FW, h = Math.round(FW / r) & ~1;
+    if (snap.width !== w || snap.height !== h) { snap.width = w; snap.height = h; }
+    sctx.drawImage(video, reg.sx, reg.sy, reg.cw, reg.ch, 0, 0, w, h);
+    const data = sctx.getImageData(0, 0, w, h).data;
+    let buf = spare && spare.byteLength === data.byteLength ? spare : new ArrayBuffer(data.byteLength);
+    new Uint8ClampedArray(buf).set(data); spare = null;
+    waiting = true;
+    worker.postMessage({ type: 'frame', buf, w, h, ratio: S.ratio, zoom: S.zoom, mirrored: S.facing === 'user' }, [buf]);
   }
-
-  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  function boxBlur(src, W, H, r) {
-    const tmp = new Float32Array(W * H), out = new Float32Array(W * H);
-    for (let y = 0; y < H; y++) { let acc = 0; const o = y * W;
-      for (let x = -r; x <= r; x++) acc += src[o + clamp(x, 0, W - 1)];
-      for (let x = 0; x < W; x++) { tmp[o + x] = acc / (2 * r + 1); acc += src[o + clamp(x + r + 1, 0, W - 1)] - src[o + clamp(x - r, 0, W - 1)]; } }
-    for (let x = 0; x < W; x++) { let acc = 0;
-      for (let y = -r; y <= r; y++) acc += tmp[clamp(y, 0, H - 1) * W + x];
-      for (let y = 0; y < H; y++) { out[y * W + x] = acc / (2 * r + 1); acc += tmp[clamp(y + r + 1, 0, H - 1) * W + x] - tmp[clamp(y - r, 0, H - 1) * W + x]; } }
-    return out;
+  function onResult(m) {
+    waiting = false; spare = m.buf;
+    // give the phone a breather between analyses: ~4 per second, less if the phone is slow
+    nextAt = performance.now() + Math.max(150, m.ms);
+    if (!S.spot) return;
+    last = m; render();
   }
-  function integral(src, W, H) {
-    const I = new Float64Array((W + 1) * (H + 1));
-    for (let y = 0; y < H; y++) { let row = 0;
-      for (let x = 0; x < W; x++) { row += src[y * W + x]; I[(y + 1) * (W + 1) + x + 1] = I[y * (W + 1) + x + 1] + row; } }
-    return I;
-  }
-  const area = (I, W, x0, y0, x1, y1) => I[y1 * (W + 1) + x1] - I[y0 * (W + 1) + x1] - I[y1 * (W + 1) + x0] + I[y0 * (W + 1) + x0];
-
-  function findHorizon(Lb, W, H) {
-    // strongest vertical brightness change per column, then a robust straight-line fit
-    const pts = [];
-    for (let x = 1; x < W - 1; x += 2) {
-      let best = 0, by = -1;
-      for (let y = Math.round(H * .08); y < Math.round(H * .92); y++) {
-        const g = Math.abs(Lb[(y + 2) * W + x] - Lb[(y - 2) * W + x]) || 0;
-        if (g > best) { best = g; by = y; }
-      }
-      if (best > 14) pts.push([x, by]);
+  function render() {
+    const m = last;
+    if (!S.spot || !m) { boxEl.style.display = horEl.style.display = hintEl.style.display = 'none'; detLayer.innerHTML = ''; return; }
+    const mir = S.facing === 'user', b = m.box;
+    const x = mir ? 1 - b.x - b.w : b.x;
+    boxEl.style.display = 'block';
+    boxEl.style.left = (x * 100) + '%'; boxEl.style.top = (b.y * 100) + '%';
+    boxEl.style.width = (b.w * 100) + '%'; boxEl.style.height = (b.h * 100) + '%';
+    boxEl.classList.toggle('good', m.good); boxEl.classList.toggle('full', b.w > .97);
+    if (m.horizon) {
+      const fr = frame.getBoundingClientRect(), hz = m.horizon;
+      const ang = Math.atan2(hz.m * fr.height, fr.width) * 180 / Math.PI * (mir ? -1 : 1);
+      horEl.style.display = 'block';
+      horEl.style.top = (hz.y * 100) + '%';
+      horEl.style.transform = `rotate(${ang.toFixed(2)}deg)`;
+      horEl.classList.toggle('level', Math.abs(hz.angle) <= 1.6);
+    } else horEl.style.display = 'none';
+    detLayer.innerHTML = '';
+    for (const d of m.dets) {
+      const el = document.createElement('div'); el.className = 'det';
+      el.style.left = ((mir ? 1 - d.x - d.w : d.x) * 100) + '%'; el.style.top = (d.y * 100) + '%';
+      el.style.width = (d.w * 100) + '%'; el.style.height = (d.h * 100) + '%';
+      el.dataset.label = d.label; detLayer.appendChild(el);
     }
-    if (pts.length < W / 5) return null;
-    let bestLine = null, bestIn = 0;
-    for (let it = 0; it < 80; it++) {
-      const a = pts[(Math.random() * pts.length) | 0], b = pts[(Math.random() * pts.length) | 0];
-      if (Math.abs(a[0] - b[0]) < W / 4) continue;
-      const m = (b[1] - a[1]) / (b[0] - a[0]); if (Math.abs(m) > .2) continue;
-      const c = a[1] - m * a[0];
-      let n = 0; for (const p of pts) if (Math.abs(p[1] - (m * p[0] + c)) < 2.2) n++;
-      if (n > bestIn) { bestIn = n; bestLine = [m, c]; }
-    }
-    if (!bestLine || bestIn < Math.max(10, (W / 2) * .6)) return null;
-    // refine with least squares on inliers
-    let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0;
-    for (const p of pts) if (Math.abs(p[1] - (bestLine[0] * p[0] + bestLine[1])) < 2.2) { sx += p[0]; sy += p[1]; sxx += p[0] * p[0]; sxy += p[0] * p[1]; n++; }
-    const m = (n * sxy - sx * sy) / (n * sxx - sx * sx || 1), c = (sy - m * sx) / n;
-    const yMid = (c + m * W / 2) / H;
-    if (yMid < .15 || yMid > .85) return null;
-    // a real horizon has open sky (brighter, smoother) above it
-    let up = 0, nu = 0, dn = 0, nd = 0;
-    for (let x = 0; x < W; x += 3) { const yl = m * x + c;
-      for (let y = 0; y < H; y += 3) { const v = Lb[y * W + x]; if (y < yl - 3) { up += v; nu++; } else if (y > yl + 3) { dn += v; nd++; } } }
-    if (!nu || !nd || up / nu < dn / nd + 12) return null;
-    return { y: yMid, angle: Math.atan(m) * 180 / Math.PI, m: m * W / H, c: c / H };
-  }
-
-  function analyze() {
-    if (!S.spot || !video.videoWidth || video.readyState < 2) return;
-    const reg = visibleRegion();
-    if (detState === 'ready' && tick++ % 2 === 0) detect(reg);
-    const r = RATIOS[S.ratio][1], W = AW, H = Math.round(AW / r), N = W * H;
-    if (ac.width !== W || ac.height !== H) { ac.width = W; ac.height = H; }
-    actx.drawImage(video, reg.sx, reg.sy, reg.cw, reg.ch, 0, 0, W, H);
-    const px = actx.getImageData(0, 0, W, H).data;
-    const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N), clip = new Float32Array(N);
-    let mL = 0, mA = 0, mB = 0;
-    for (let i = 0, p = 0; i < N; i++, p += 4) {
-      const R = px[p], G = px[p + 1], Bl = px[p + 2];
-      L[i] = .299 * R + .587 * G + .114 * Bl; A[i] = R - G; B[i] = (R + G) / 2 - Bl;
-      clip[i] = (R > 250 && G > 250 && Bl > 250) || L[i] < 8 ? 1 : 0;
-      mL += L[i]; mA += A[i]; mB += B[i];
-    }
-    mL /= N; mA /= N; mB /= N;
-    const Lb = boxBlur(L, W, H, 1);
-    // what stands out: local contrast + colour that differs from the scene average
-    const G = new Float32Array(N), C = new Float32Array(N);
-    let gMax = 1e-3, cMax = 1e-3;
-    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      const i = y * W + x;
-      const gx = Lb[i + 1] - Lb[i - 1], gy = Lb[i + W] - Lb[i - W];
-      G[i] = Math.sqrt(gx * gx + gy * gy); if (G[i] > gMax) gMax = G[i];
-    }
-    for (let i = 0; i < N; i++) {
-      const da = A[i] - mA, db = B[i] - mB, dl = L[i] - mL;
-      C[i] = Math.sqrt(da * da + db * db + .25 * dl * dl); if (C[i] > cMax) cMax = C[i];
-    }
-    const Gs = boxBlur(G, W, H, 3), Cs = boxBlur(C, W, H, 2);
-    let sal = new Float32Array(N), sMean = 0;
-    for (let i = 0; i < N; i++) { sal[i] = .45 * Gs[i] / gMax + .55 * Cs[i] / cMax; sMean += sal[i]; }
-    sMean /= N;
-    let sMax = 1e-3;
-    for (let i = 0; i < N; i++) { sal[i] = Math.max(0, sal[i] - sMean * .9); if (sal[i] > sMax) sMax = sal[i]; }
-    for (let i = 0; i < N; i++) sal[i] /= sMax;
-    // detected subjects (cars, animals, boats...) count strongly
-    const subj = dets.filter(d => d.subject).sort((a, b) => b.w * b.h * b.score - a.w * a.h * a.score)[0] || null;
-    for (const d of dets) {
-      const wgt = (d.subject ? 1.2 : .4) * d.score;
-      const x0 = clamp(Math.floor(d.x * W), 0, W), x1 = clamp(Math.ceil((d.x + d.w) * W), 0, W), y0 = clamp(Math.floor(d.y * H), 0, H), y1 = clamp(Math.ceil((d.y + d.h) * H), 0, H);
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) sal[y * W + x] += wgt;
-    }
-    sal = boxBlur(sal, W, H, 2);
-    // horizon (smoothed over time)
-    const h = findHorizon(Lb, W, H);
-    if (h) { horizon = horizon ? { y: horizon.y * .6 + h.y * .4, angle: horizon.angle * .6 + h.angle * .4, m: horizon.m * .6 + h.m * .4, c: horizon.c * .6 + h.c * .4 } : h; horizonMiss = 0; }
-    else if (++horizonMiss > 4) horizon = null;
-
-    const X = new Float32Array(N), Y = new Float32Array(N);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; X[i] = sal[i] * x; Y[i] = sal[i] * y; }
-    const I = integral(sal, W, H), IX = integral(X, W, H), IY = integral(Y, W, H), IC = integral(clip, W, H);
-    const tot = area(I, W, 0, 0, W, H) + 1e-6;
-
-    const score = (x0, y0, cw, ch) => {
-      const x1 = x0 + cw, y1 = y0 + ch, inside = area(I, W, x0, y0, x1, y1) + 1e-6;
-      const sIn = inside / tot;
-      // stuff cut in half by the edges of the frame
-      const b = 2, ring = inside - area(I, W, x0 + b, y0 + b, x1 - b, y1 - b);
-      const cut = ring / ((2 * (cw + ch) - 4 * b) * b);
-      // where the visual weight sits: on a third, or centred for a strong subject
-      const cx = (area(IX, W, x0, y0, x1, y1) / inside - x0) / cw, cy = (area(IY, W, x0, y0, x1, y1) / inside - y0) / ch;
-      let dT = 9; for (const tx of [1 / 3, 2 / 3]) for (const ty of [1 / 3, 2 / 3]) dT = Math.min(dT, Math.hypot(cx - tx, cy - ty));
-      const thirds = clamp(1 - dT / .22, 0, 1), centre = clamp(1 - Math.hypot(cx - .5, cy - .5) / .22, 0, 1);
-      const comp = Math.max(thirds, centre * (subj ? .9 : .55));
-      // horizon on a third line, not through the middle
-      let hor = 0;
-      if (horizon) {
-        const hy = (horizon.y * H - y0) / ch;
-        if (hy > 0 && hy < 1) hor = clamp(1 - Math.min(Math.abs(hy - 1 / 3), Math.abs(hy - 2 / 3)) / .16, 0, 1) - (Math.abs(hy - .5) < .07 ? .6 : 0);
-        else hor = -.2;
-      }
-      const clipF = area(IC, W, x0, y0, x1, y1) / (cw * ch);
-      const s = cw / W;
-      let size = .9 * s;
-      if (subj) {
-        const fill = subj.w / s;
-        size += .8 * clamp(1 - Math.abs(fill - .55) / .4, 0, 1);
-        // keep the whole subject in
-        const sx0 = subj.x * W, sx1 = (subj.x + subj.w) * W, sy0 = subj.y * H, sy1 = (subj.y + subj.h) * H;
-        if (sx0 < x0 - 1 || sx1 > x1 + 1 || sy0 < y0 - 1 || sy1 > y1 + 1) size -= 1.2;
-      }
-      return 1.5 * sIn - 1.3 * cut + 1.0 * comp + .8 * hor - 1.5 * clipF + size;
-    };
-
-    let best = null;
-    for (const s of [1, .92, .84, .76, .68, .6, .52]) {
-      const cw = Math.round(W * s), ch = Math.round(H * s), step = Math.max(2, Math.round(W * .04));
-      const xs = [], ys = [];
-      for (let x = 0; x <= W - cw; x += step) xs.push(x); if (xs[xs.length - 1] !== W - cw) xs.push(W - cw);
-      for (let y = 0; y <= H - ch; y += step) ys.push(y); if (ys[ys.length - 1] !== H - ch) ys.push(H - ch);
-      for (const x of xs) for (const y of ys) {
-        const v = score(x, y, cw, ch);
-        if (!best || v > best.v) best = { v, x: x / W, y: y / H, w: cw / W, h: ch / H };
-      }
-    }
-    // stick with the current suggestion unless the new one is clearly better
-    if (target) {
-      const cur = score(Math.round(target.x * W), Math.round(target.y * H), Math.round(target.w * W), Math.round(target.h * H));
-      if (best.v < cur + .06) best = { ...target, v: cur };
-    }
-    target = best;
-    makeHint(subj);
-  }
-
-  function makeHint(subj) {
-    const t = target, mir = S.facing === 'user';
-    const name = subj ? subj.label.replace(/^\w/, c => c.toUpperCase()) + ' · ' : '';
-    good = false;
-    if (horizon && Math.abs(horizon.angle) > 1.6) {
-      hintText = `${name}Level the horizon — turn ${(horizon.angle > 0) !== mir ? 'clockwise ↻' : 'counter-clockwise ↺'}`;
-    } else if (t) {
-      const dx = (t.x + t.w / 2 - .5) * (mir ? -1 : 1), dy = t.y + t.h / 2 - .5;
-      if (t.w > .96) { hintText = name + 'Great framing — take it'; good = true; }
-      else if (Math.abs(dx) > .06 || Math.abs(dy) > .06) {
-        const parts = [];
-        if (Math.abs(dx) > .06) parts.push(dx > 0 ? 'pan right →' : '← pan left');
-        if (Math.abs(dy) > .06) parts.push(dy > 0 ? 'tilt down ↓' : 'tilt up ↑');
-        hintText = name + parts.join(', ') + (t.w < .85 ? ', then zoom in' : '');
-      } else if (t.w < .85) hintText = name + 'Zoom in or step closer';
-      else { hintText = name + 'Great framing — take it'; good = true; }
-    }
-    if (S.spotCrop && !good && t && t.w <= .96) hintText += ' (or just shoot — it saves the yellow box)';
-  }
-
-  function draw() {
-    requestAnimationFrame(draw);
-    const c = $('overlay'), ctx = c.getContext('2d'), Wc = c.width, Hc = c.height;
-    ctx.clearRect(0, 0, Wc, Hc);
-    const hint = $('hint');
-    if (!S.spot || !target) { hint.style.display = 'none'; return; }
-    if (!shown) shown = { ...target };
-    for (const k of ['x', 'y', 'w', 'h']) shown[k] += (target[k] - shown[k]) * .18;
-    const mir = S.facing === 'user';
-    let x = shown.x * Wc, y = shown.y * Hc, w = shown.w * Wc, h = shown.h * Hc;
-    if (mir) x = Wc - x - w;
-    const dpr = devicePixelRatio || 1, col = good ? '#5be38a' : '#ffd23f';
-    // dim outside the box
-    if (shown.w < .97) {
-      ctx.fillStyle = 'rgba(0,0,0,.38)';
-      ctx.beginPath(); ctx.rect(0, 0, Wc, Hc); ctx.rect(x, y, w, h); ctx.fill('evenodd');
-    }
-    // box + corner brackets
-    ctx.strokeStyle = col; ctx.lineWidth = 1.5 * dpr; ctx.strokeRect(x, y, w, h);
-    const L = Math.min(w, h) * .12; ctx.lineWidth = 4 * dpr; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x, y + L); ctx.lineTo(x, y); ctx.lineTo(x + L, y);
-    ctx.moveTo(x + w - L, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + L);
-    ctx.moveTo(x + w, y + h - L); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - L, y + h);
-    ctx.moveTo(x + L, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - L);
-    ctx.stroke();
-    // thirds inside the box
-    ctx.strokeStyle = good ? 'rgba(91,227,138,.35)' : 'rgba(255,210,63,.35)'; ctx.lineWidth = 1 * dpr;
-    ctx.beginPath();
-    for (const f of [1 / 3, 2 / 3]) { ctx.moveTo(x + w * f, y); ctx.lineTo(x + w * f, y + h); ctx.moveTo(x, y + h * f); ctx.lineTo(x + w, y + h * f); }
-    ctx.stroke();
-    // horizon line
-    if (horizon) {
-      const m = mir ? -horizon.m : horizon.m, cc = mir ? horizon.c + horizon.m : horizon.c;
-      const level = Math.abs(horizon.angle) <= 1.6;
-      ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.strokeStyle = level ? 'rgba(91,227,138,.8)' : 'rgba(255,120,80,.9)'; ctx.lineWidth = 1.5 * dpr;
-      ctx.beginPath(); ctx.moveTo(0, cc * Hc); ctx.lineTo(Wc, (cc + m) * Hc); ctx.stroke(); ctx.setLineDash([]);
-    }
-    // detected subjects
-    ctx.font = `600 ${11 * dpr}px -apple-system, system-ui, sans-serif`; ctx.textBaseline = 'bottom';
-    for (const d of dets) if (d.subject) {
-      let dx = d.x * Wc; const dw = d.w * Wc; if (mir) dx = Wc - dx - dw;
-      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1 * dpr; ctx.setLineDash([3 * dpr, 4 * dpr]);
-      ctx.strokeRect(dx, d.y * Hc, dw, d.h * Hc); ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(d.label, dx + 4 * dpr, d.y * Hc - 2 * dpr);
-    }
-    hint.style.display = hintText ? 'block' : 'none';
-    hint.textContent = hintText; hint.classList.toggle('good', good);
-    // auto-shoot once it has been green and steady for a moment
+    hintEl.style.display = m.hint ? 'block' : 'none';
+    if (hintEl.textContent !== m.hint) hintEl.textContent = m.hint;
+    hintEl.classList.toggle('good', m.good);
+    // auto-shoot once it's been green and steady for a moment
     const now = performance.now();
-    if (good && S.auto) { if (!steadySince) steadySince = now; if (now - steadySince > 1200 && now - lastAuto > 4000 && !S.busy) { lastAuto = now; steadySince = 0; shoot(); } }
-    else steadySince = 0;
+    if (m.good && S.auto) {
+      if (!goodSince) goodSince = now;
+      if (now - goodSince > 1200 && now - lastAuto > 4000 && !S.busy) { lastAuto = now; goodSince = 0; shoot(); }
+    } else goodSince = 0;
   }
-
   return {
-    start() { loadDetector(); setInterval(() => { try { analyze(); } catch (e) { console.warn(e); } }, 220); requestAnimationFrame(draw); },
-    reset() { target = shown = horizon = null; dets = []; hintText = ''; good = false; },
-    box() { return target && S.spot ? { x: target.x, y: target.y, w: target.w, h: target.h } : null; }
+    start() {
+      try {
+        worker = new Worker('frame-worker.js');
+        worker.onmessage = e => { if (e.data.type === 'result') onResult(e.data); else if (e.data.type === 'detector' && !e.data.ok) console.warn('detector off:', e.data.error); };
+        worker.onerror = e => { console.warn('AI Frame worker error', e.message); waiting = false; };
+      } catch (e) { console.warn('no worker', e); }
+      pump();
+    },
+    reset() { last = null; waiting = false; goodSince = 0; if (worker) worker.postMessage({ type: 'reset' }); render(); },
+    box() { return S.spot && last ? last.box : null; }
   };
 })();
-
 
 /* ---------------- boot ---------------- */
 buildLooks();
