@@ -167,9 +167,10 @@
 <section class="sheet" id="settingsSheet">
   <header><h3>Settings</h3><button class="chip" id="settingsDone">Done</button></header>
   <div class="body">
-    <div class="row"><div><div>4K camera</div><small>Sharper photos; the preview can lag on older phones</small></div><button class="sw" id="hiresSw"></button></div>
+    <div class="row"><div><div>Best quality: use iPhone camera</div><small>The shutter opens the real iPhone camera for the final photo (full resolution, Apple's HDR and detail processing), then crops it to the framing you lined up</small></div><button class="sw" id="nativeSw"></button></div>
+    <div class="row"><div><div>4K preview</div><small>Sharper photos from this app's own shutter. Turn off if the preview lags</small></div><button class="sw" id="hiresSw"></button></div>
     <div class="row"><div><div>Look strength</div></div><div style="width:45%"><input type="range" id="strength" min="0" max="100" value="100"></div></div>
-    <div class="row"><div><div>Grain</div></div><div style="width:45%"><input type="range" id="grain" min="0" max="100" value="30"></div></div>
+    <div class="row"><div><div>Grain</div></div><div style="width:45%"><input type="range" id="grain" min="0" max="100" value="8"></div></div>
     <div class="row"><div><div>Date format</div></div><div class="seg" id="stampFmt"><button data-f="ymd" class="on">'26 12 17</button><button data-f="mdy">12/17/26</button><button data-f="dmy">17.12.26</button></div></div>
     <div class="row"><div><div>Screen flash</div><small>Lights your face with the selfie camera</small></div><button class="sw" id="flashSw"></button></div>
     <div class="row"><div><div>Mirror selfies</div></div><button class="sw on" id="mirrorSw"></button></div>
@@ -199,6 +200,7 @@
 </section>
 
 <input type="file" id="fileIn" accept="image/*" hidden>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
 
@@ -218,12 +220,13 @@ const RATIOS = [['3:4', 3/4], ['1:1', 1], ['4:5', 4/5], ['9:16', 9/16], ['2:3', 
 const TIMERS = [0, 3, 10];
 const S = {
   ratio: store.get('ratio', 0), facing: store.get('facing', 'environment'), grid: store.get('grid', true), timer: store.get('timer', 0),
-  hires: store.get('hires', false), strength: store.get('strength', 100), grain: store.get('grain', 30), stampFmt: store.get('stampFmt', 'ymd'),
+  hires: store.get('hires2', true), native: store.get('native', false), strength: store.get('strength', 100), grain: store.get('grain2', 8), stampFmt: store.get('stampFmt', 'ymd'),
   flash: store.get('flash', false), mirror: store.get('mirror', true),
   look: store.get('look2', 'original'), border: store.get('border2', 'none'),
   zoom: 1, zoomTarget: 1, busy: false
 };
-const save = (...keys) => keys.forEach(k => store.set(k === 'look' ? 'look2' : k === 'border' ? 'border2' : k, S[k]));
+const KEYMAP = { look: 'look2', border: 'border2', hires: 'hires2', grain: 'grain2' };
+const save = (...keys) => keys.forEach(k => store.set(KEYMAP[k] || k, S[k]));
 
 /* ---------------- looks (applied in the editor) ---------------- */
 const LOOKS = [
@@ -479,7 +482,41 @@ const Guide = (() => {
 /* ---------------- capture → editor ---------------- */
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1600); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Best quality: hand the final shot to the iPhone camera, then crop to the zoom you lined up.
+let nativeZoom = 1;
+function shootNative() { nativeZoom = S.zoom; Guide.afterShot(); $('camIn').click(); }
+$('camIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  toast('Opening…');
+  try {
+    const bmp = await createImageBitmap(f), r = RATIOS[S.ratio][1];
+    // the iPhone camera shoots 3:4 (or 4:3 sideways); centre-crop to our ratio, then by the zoom
+    let cw = bmp.width, ch = cw / r; if (ch > bmp.height) { ch = bmp.height; cw = ch * r; }
+    cw /= nativeZoom; ch /= nativeZoom;
+    const sc = Math.min(1, 4096 / Math.max(cw, ch));
+    const c = document.createElement('canvas'); c.width = Math.round(cw * sc); c.height = Math.round(ch * sc);
+    c.getContext('2d').drawImage(bmp, (bmp.width - cw) / 2, (bmp.height - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+    Editor.open(c, new Date(), nativeZoom);
+  } catch { toast('Couldn\'t open that photo'); }
+});
+// Use the camera's own zoom for the moment of capture when the phone supports it (sharper than cropping;
+// on Pro iPhones it can switch to the telephoto lens). Falls back to a crop.
+async function hardwareZoomGrab() {
+  const track = stream && stream.getVideoTracks()[0];
+  const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+  if (!caps.zoom || S.zoom < 1.15 || S.facing === 'user') return null;
+  const z = Math.min(S.zoom, caps.zoom.max || S.zoom);
+  try {
+    await track.applyConstraints({ advanced: [{ zoom: z }] });
+    await sleep(450);                        // let focus and exposure settle
+    const keep = S.zoom; S.zoom = keep / z;   // the stream itself is now zoomed by z; crop only what's left
+    const c = grabFrame(); S.zoom = keep;
+    await track.applyConstraints({ advanced: [{ zoom: 1 }] });
+    return c;
+  } catch { try { await track.applyConstraints({ advanced: [{ zoom: 1 }] }); } catch {} return null; }
+}
 async function shoot() {
+  if (S.native && S.facing !== 'user') { shootNative(); return; }
   if (S.busy) return;
   if (!stream || !video.videoWidth) { toast('Camera not ready'); return; }
   S.busy = true;
@@ -487,7 +524,7 @@ async function shoot() {
     if (S.timer) { const cd = $('countdown'); cd.style.display = 'flex'; for (let i = S.timer; i > 0; i--) { cd.textContent = i; await sleep(1000); } cd.style.display = 'none'; }
     const fl = $('flash'), front = S.facing === 'user';
     if (S.flash && front) { fl.style.transition = 'none'; fl.style.opacity = 1; await sleep(260); }
-    const shot = grabFrame(), zoom = S.zoom;
+    const zoom = S.zoom, shot = (await hardwareZoomGrab()) || grabFrame();
     fl.style.transition = 'none'; fl.style.opacity = S.flash && front ? 1 : .7;
     requestAnimationFrame(() => { fl.style.transition = 'opacity .3s'; fl.style.opacity = 0; });
     if (navigator.vibrate) navigator.vibrate(15);
@@ -497,7 +534,7 @@ async function shoot() {
 }
 function grabFrame() {
   const { sx, sy, cw, ch } = region();
-  const sc = Math.min(1, 3000 / Math.max(cw, ch));
+  const sc = Math.min(1, 4096 / Math.max(cw, ch));
   const c = document.createElement('canvas'); c.width = Math.round(cw * sc); c.height = Math.round(ch * sc);
   const ctx = c.getContext('2d');
   if (S.facing === 'user' && S.mirror) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
@@ -569,7 +606,7 @@ $('fileIn').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   closeSheets();
   try {
-    const bmp = await createImageBitmap(f), sc = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 4096 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     Editor.open(c, new Date(f.lastModified || Date.now()), 1);
@@ -638,7 +675,7 @@ $('importBtn').onclick = $('importBtn2').onclick = () => $('fileIn').click();
 $('strength').value = S.strength; $('strength').oninput = e => { S.strength = +e.target.value; save('strength'); };
 $('grain').value = S.grain; $('grain').oninput = e => { S.grain = +e.target.value; save('grain'); };
 function bindSwitch(id, key, after) { const el = $(id); el.classList.toggle('on', S[key]); el.onclick = () => { S[key] = !S[key]; save(key); el.classList.toggle('on', S[key]); after && after(); }; }
-bindSwitch('hiresSw', 'hires', () => startCamera()); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
+bindSwitch('hiresSw', 'hires', () => startCamera()); bindSwitch('nativeSw', 'native'); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
 (() => { const btns = [...$('stampFmt').querySelectorAll('button')], sync = () => btns.forEach(b => b.classList.toggle('on', b.dataset.f === S.stampFmt));
   btns.forEach(b => b.onclick = () => { S.stampFmt = b.dataset.f; save('stampFmt'); sync(); }); sync(); })();
 document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && e.target === document.body) { e.preventDefault(); shoot(); } });
