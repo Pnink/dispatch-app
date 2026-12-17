@@ -14,124 +14,111 @@
 <title>Stillwell</title>
 <style>
   :root {
-    --bg: #0b0b0c; --panel: #161514; --line: #2a2826; --ink: #efe7d6; --mute: #8d867a; --accent: #e8a33d;
+    --bg: #0b0b0c; --panel: #161514; --line: #2a2826; --ink: #efe7d6; --mute: #8d867a;
+    --amber: #ffc93c; --go: #5be38a;
     --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
-    font: 15px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+    font: 15px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   #app { position: fixed; inset: 0; display: flex; flex-direction: column; padding-top: var(--safe-t); }
 
-  /* top bar */
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 12px; z-index: 3; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 14px; }
   .chip { height: 32px; min-width: 32px; padding: 0 11px; border-radius: 16px; background: #ffffff12;
-    display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600; }
   .chip.on { background: var(--ink); color: #111; }
   .chip svg { width: 17px; height: 17px; }
 
-  /* stage */
   .stage { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; }
-  .frame { position: relative; overflow: hidden; background: #000; border-radius: 4px; touch-action: none; }
+  .frame { position: relative; overflow: hidden; background: #000; border-radius: 6px; }
   .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: center; }
-  .frame video.mirror { transform: scaleX(-1); }
-  .vignette { position: absolute; inset: 0; pointer-events: none; }
   .grid { position: absolute; inset: 0; pointer-events: none; display: none;
     background:
-      linear-gradient(to right, transparent calc(33.33% - .5px), #ffffff55 calc(33.33% - .5px), #ffffff55 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff55 calc(66.66% - .5px), #ffffff55 calc(66.66% + .5px), transparent calc(66.66% + .5px)),
-      linear-gradient(to bottom, transparent calc(33.33% - .5px), #ffffff55 calc(33.33% - .5px), #ffffff55 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff55 calc(66.66% - .5px), #ffffff55 calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
+      linear-gradient(to right, transparent calc(33.33% - .5px), #ffffff40 calc(33.33% - .5px), #ffffff40 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff40 calc(66.66% - .5px), #ffffff40 calc(66.66% + .5px), transparent calc(66.66% + .5px)),
+      linear-gradient(to bottom, transparent calc(33.33% - .5px), #ffffff40 calc(33.33% - .5px), #ffffff40 calc(33.33% + .5px), transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), #ffffff40 calc(66.66% - .5px), #ffffff40 calc(66.66% + .5px), transparent calc(66.66% + .5px)); }
   .grid.on { display: block; }
-  
-  .stamp-preview { position: absolute; right: 6%; bottom: 5%; font: 600 15px/1 "Courier New", monospace; color: #ff8a1f;
-    text-shadow: 0 0 4px #ff5a00aa; letter-spacing: .08em; display: none; pointer-events: none; }
-  .countdown { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
-    font-size: 110px; font-weight: 200; text-shadow: 0 2px 20px #000a; pointer-events: none; }
-  .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; transition: opacity .25s; }
-  .msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 28px; gap: 14px; color: var(--mute); }
+  svg.guide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .target { position: absolute; border: 3px solid var(--amber); border-radius: 12px; pointer-events: none; display: none;
+    box-shadow: 0 0 0 1px #0004, 0 0 18px #ffc93c55; transition: left .16s linear, top .16s linear, width .3s, height .3s, border-color .3s, opacity .3s; }
+  .target.go { border-color: var(--go); box-shadow: 0 0 0 1px #0004, 0 0 18px #5be38a55; }
+  .tag { position: absolute; display: none; pointer-events: none; max-width: 60%; padding: 5px 10px 5px 9px; border-radius: 10px;
+    background: #000000a8; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: var(--amber); font-size: 13px; font-weight: 650; line-height: 1.2;
+    transition: left .16s linear, top .16s linear, color .3s; }
+  .tag.go { color: var(--go); }
+  .tag.go::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--go); margin-right: 6px; vertical-align: 2px; }
+  .scanfx { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+    background: linear-gradient(to bottom, transparent 0%, #ffc93c22 45%, #ffc93c66 50%, transparent 51%); background-size: 100% 200%; }
+  .scanfx.on { opacity: 1; animation: sweep 1.1s linear infinite; }
+  @keyframes sweep { from { background-position: 0 100%; } to { background-position: 0 -100%; } }
+  .countdown { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 110px; font-weight: 200; text-shadow: 0 2px 20px #000a; pointer-events: none; }
+  .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 50; }
+  .msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 28px; gap: 14px; color: var(--mute); }
   .msg b { color: var(--ink); font-size: 17px; }
-  .toast { position: fixed; left: 50%; top: calc(var(--safe-t) + 56px); transform: translateX(-50%); background: #000c; padding: 7px 14px;
-    border-radius: 14px; font-size: 13px; opacity: 0; transition: opacity .2s; z-index: 40; pointer-events: none; }
-  .zoompill { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; background: #0008; padding: 3px; border-radius: 16px; }
-  .zoompill button { width: 32px; height: 26px; border-radius: 13px; font-size: 12px; font-weight: 700; }
-  .zoompill button.on { background: #ffffff2a; color: var(--accent); }
+  .toast { position: fixed; left: 50%; top: calc(var(--safe-t) + 56px); transform: translateX(-50%); background: #000c; padding: 7px 14px; border-radius: 14px; font-size: 13px; opacity: 0; transition: opacity .2s; z-index: 60; pointer-events: none; }
 
-  .hint { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 92%; text-align: center;
-    background: #000a; color: #ffd23f; padding: 6px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; display: none; pointer-events: none; }
-  .hint.good { color: #5be38a; }
-  .aibox { position: absolute; display: none; pointer-events: none; border: 1.5px solid #ffd23f; border-radius: 3px;
-    box-shadow: 0 0 0 200vmax rgba(0,0,0,.38);
-    background: linear-gradient(to right, transparent 33.1%, #ffd23f30 33.1%, #ffd23f30 33.5%, transparent 33.5%, transparent 66.5%, #ffd23f30 66.5%, #ffd23f30 66.9%, transparent 66.9%),
-                linear-gradient(to bottom, transparent 33.1%, #ffd23f30 33.1%, #ffd23f30 33.5%, transparent 33.5%, transparent 66.5%, #ffd23f30 66.5%, #ffd23f30 66.9%, transparent 66.9%);
-    transition: left .45s ease, top .45s ease, width .45s ease, height .45s ease, border-color .3s, box-shadow .3s; will-change: left, top, width, height; }
-  .aibox.full { box-shadow: none; }
-  .aibox i { position: absolute; width: 22px; height: 22px; border: 0 solid #ffd23f; transition: border-color .3s; }
-  .aibox .tl { left: -3px; top: -3px; border-width: 4px 0 0 4px; border-top-left-radius: 4px; }
-  .aibox .tr { right: -3px; top: -3px; border-width: 4px 4px 0 0; border-top-right-radius: 4px; }
-  .aibox .bl { left: -3px; bottom: -3px; border-width: 0 0 4px 4px; border-bottom-left-radius: 4px; }
-  .aibox .br { right: -3px; bottom: -3px; border-width: 0 4px 4px 0; border-bottom-right-radius: 4px; }
-  .aibox.good, .aibox.good i { border-color: #5be38a; }
-  .hline { position: absolute; left: -10%; width: 120%; height: 0; border-top: 1.5px dashed rgba(255,120,80,.9); display: none; pointer-events: none;
-    transition: top .4s ease, transform .4s ease; }
-  .hline.level { border-top-color: rgba(91,227,138,.85); }
-  .det { position: absolute; border: 1px dashed rgba(255,255,255,.55); border-radius: 3px; pointer-events: none; }
-  .det::before { content: attr(data-label); position: absolute; left: 0; top: -17px; font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px #000; }
-  #spotBtn.on { background: #ffd23f; color: #111; }
-
-  /* bottom */
-  .bottom { padding: 6px 0 calc(var(--safe-b) + 12px); z-index: 3; }
-  .rail { display: flex; gap: 8px; overflow-x: auto; padding: 4px 16px 10px; scrollbar-width: none; }
-  .rail::-webkit-scrollbar { display: none; }
-  .look { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--mute); }
-  .look i { width: 46px; height: 46px; border-radius: 10px; display: block; border: 2px solid transparent; }
-  .look.on { color: var(--ink); }
-  .look.on i { border-color: var(--accent); }
-  .controls { display: flex; align-items: center; justify-content: space-around; padding: 4px 18px 0; }
-  .thumb { width: 50px; height: 50px; border-radius: 10px; background: #222 center/cover; border: 1.5px solid #ffffff30; }
-  .shutter { width: 76px; height: 76px; border-radius: 50%; border: 4px solid var(--ink); display: grid; place-items: center; }
-  .shutter span { width: 60px; height: 60px; border-radius: 50%; background: var(--ink); transition: transform .1s; }
+  .status { height: 34px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: var(--mute); text-align: center; padding: 0 16px; transition: color .3s; }
+  .status.amber { color: var(--amber); } .status.go { color: var(--go); }
+  .zooms { display: flex; justify-content: center; gap: 10px; padding: 2px 0 10px; }
+  .zooms button { width: 44px; height: 44px; border-radius: 50%; background: #ffffff10; font-size: 13px; font-weight: 700; color: var(--mute); }
+  .zooms button.on { background: #ffc93c26; color: var(--amber); }
+  .controls { display: flex; align-items: center; justify-content: space-between; padding: 0 34px calc(var(--safe-b) + 18px); }
+  .thumb { width: 52px; height: 52px; border-radius: 10px; background: #222 center/cover; border: 1.5px solid #ffffff30; }
+  .shutter { width: 78px; height: 78px; border-radius: 50%; border: 4px solid var(--ink); display: grid; place-items: center; }
+  .shutter span { width: 62px; height: 62px; border-radius: 50%; background: var(--ink); transition: transform .1s; }
   .shutter:active span { transform: scale(.88); }
-  .round { width: 50px; height: 50px; border-radius: 50%; background: #ffffff14; display: grid; place-items: center; }
-  .round svg { width: 24px; height: 24px; }
+  .scan { width: 56px; height: 56px; border-radius: 50%; background: #ffc93c24; color: var(--amber); display: grid; place-items: center; transition: background .2s; }
+  .scan svg { width: 28px; height: 28px; }
+  .scan.busy svg { animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   /* sheets */
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 78%; background: var(--panel); border-radius: 18px 18px 0 0;
-    transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 20; display: flex; flex-direction: column;
-    padding-bottom: var(--safe-b); }
+    transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); z-index: 20; display: flex; flex-direction: column; padding-bottom: var(--safe-b); }
   .sheet.open { transform: none; }
   .sheet header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
   .sheet header h3 { margin: 0; font-size: 17px; }
   .sheet .body { overflow-y: auto; padding: 0 16px 18px; }
   .scrim { position: fixed; inset: 0; background: #0007; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 19; }
   .scrim.on { opacity: 1; pointer-events: auto; }
-  .tabs { display: flex; gap: 6px; overflow-x: auto; padding: 0 16px 10px; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .row:last-child { border-bottom: 0; }
   .row small { color: var(--mute); display: block; margin-top: 2px; }
   .seg { display: flex; background: #ffffff10; border-radius: 9px; padding: 2px; }
   .seg button { padding: 6px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--mute); }
   .seg button.on { background: var(--ink); color: #111; }
-  input[type=range] { width: 100%; accent-color: var(--accent); }
-  input[type=text] { width: 100%; background: #0f0e0d; border: 1px solid var(--line); color: var(--ink); border-radius: 9px; padding: 9px 11px; font: inherit; }
+  input[type=range] { width: 100%; accent-color: var(--amber); }
   .sw { width: 46px; height: 28px; border-radius: 14px; background: #ffffff22; position: relative; transition: background .2s; flex: 0 0 auto; }
   .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
-  .sw.on { background: var(--accent); }
-  .sw.on::after { transform: translateX(18px); }
-  .btn { padding: 11px 16px; border-radius: 12px; background: var(--ink); color: #111; font-weight: 700; text-align: center; }
+  .sw.on { background: var(--amber); } .sw.on::after { transform: translateX(18px); }
+  .btn { padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #111; font-weight: 700; text-align: center; }
   .btn.ghost { background: #ffffff14; color: var(--ink); }
 
-  /* gallery */
+  /* pages */
   .page { position: fixed; inset: 0; background: var(--bg); z-index: 30; display: none; flex-direction: column; padding-top: var(--safe-t); }
   .page.open { display: flex; }
   .page .top h2 { margin: 0; font-size: 18px; }
   .gal { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; align-content: start; padding-bottom: var(--safe-b); }
   .gal img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #111; }
   .empty { color: var(--mute); text-align: center; padding: 60px 20px; grid-column: 1/-1; }
-  .viewer { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 10px; }
-  .viewer img { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 10px 40px #000; }
+  .viewer { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 10px 16px; }
+  .viewer img, .viewer canvas { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: 0 12px 40px #000; }
   .vbar { display: flex; gap: 10px; padding: 10px 16px calc(var(--safe-b) + 14px); }
   .vbar .btn { flex: 1; }
+
+  /* editor */
+  .strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 16px 8px; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .opt { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--mute); text-transform: uppercase; }
+  .opt canvas { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; border: 2px solid transparent; background: #222; }
+  .opt .bd { width: 44px; height: 44px; border-radius: 8px; border: 2px solid transparent; display: grid; place-items: center; background: #1d1c1a; }
+  .opt .bd i { display: block; background: #555; }
+  .opt.on { color: var(--amber); }
+  .opt.on canvas, .opt.on .bd { border-color: var(--amber); }
+  .ebar { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px calc(var(--safe-b) + 14px); }
+  .ebar .btn { min-width: 130px; background: var(--amber); color: #111; }
+  .round { width: 48px; height: 48px; border-radius: 50%; background: #ffffff14; display: grid; place-items: center; }
+  .round svg { width: 22px; height: 22px; }
 </style>
 </head>
 <body>
@@ -139,25 +126,25 @@
   <div class="top">
     <button class="chip" id="ratioBtn">3:4</button>
     <div style="display:flex;gap:6px">
-      <button class="chip" id="gridBtn" title="Grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+      <button class="chip" id="gridBtn" aria-label="Grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
       <button class="chip" id="timerBtn">Off</button>
-      <button class="chip" id="spotBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M12 8.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>AI Frame</button>
-      <button class="chip" id="settingsBtn" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+      <button class="chip" id="flipBtn" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14.5-3.5L20 7M20 3v4h-4M20 15a8 8 0 0 1-14.5 3.5L4 17M4 21v-4h4"/></svg></button>
+      <button class="chip" id="settingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     </div>
   </div>
 
   <div class="stage" id="stage">
     <div class="frame" id="frame">
       <video id="video" playsinline muted autoplay></video>
-      <div class="vignette" id="vig"></div>
       <div class="grid" id="grid"></div>
-      <div id="dets"></div>
-      <div class="hline" id="hline"></div>
-      <div class="aibox" id="aibox"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
-      <div class="hint" id="hint"></div>
-      <div class="stamp-preview" id="stampPrev"></div>
+      <div class="scanfx" id="scanfx"></div>
+      <svg class="guide" id="guide">
+        <line id="path" stroke="#ffc93c" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" style="display:none"/>
+        <g id="level" style="display:none"><line id="lvl" stroke-width="2.5" stroke-linecap="round"/><line id="lvlTick" stroke-width="2.5" stroke-linecap="round"/></g>
+      </svg>
+      <div class="target" id="target"></div>
+      <div class="tag" id="tag"></div>
       <div class="countdown" id="countdown"></div>
-      <div class="zoompill" id="zoomPill"><button data-z="1" class="on">1×</button><button data-z="1.5">1.5</button><button data-z="2">2×</button></div>
       <div class="msg" id="camMsg" style="display:none">
         <b>Camera unavailable</b>
         <span id="camMsgText">Allow camera access, or open this page over https.</span>
@@ -167,33 +154,36 @@
     </div>
   </div>
 
-  <div class="bottom">
-    <div class="rail" id="looks"></div>
-    <div class="controls">
-      <button class="thumb" id="galBtn" aria-label="Gallery"></button>
-      <button class="shutter" id="shutter" aria-label="Take photo"><span></span></button>
-      <button class="round" id="flipBtn" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14.5-3.5L20 7M20 3v4h-4M20 15a8 8 0 0 1-14.5 3.5L4 17M4 21v-4h4"/></svg></button>
-    </div>
+  <div class="status" id="status">Tap ✦ to find the best shot</div>
+  <div class="zooms" id="zooms"><button data-z="1" class="on">1×</button><button data-z="2">2×</button><button data-z="3">3×</button></div>
+  <div class="controls">
+    <button class="thumb" id="galBtn" aria-label="Photos"></button>
+    <button class="shutter" id="shutter" aria-label="Take photo"><span></span></button>
+    <button class="scan" id="scanBtn" aria-label="Find the best shot"></button>
   </div>
 </div>
 
 <div class="scrim" id="scrim"></div>
-
 <section class="sheet" id="settingsSheet">
   <header><h3>Settings</h3><button class="chip" id="settingsDone">Done</button></header>
   <div class="body">
-    <div class="row"><div><div>Crop to yellow box</div><small>When AI Frame is on, save the framing it suggests</small></div><button class="sw" id="cropSw"></button></div>
-    <div class="row"><div><div>Auto-shoot</div><small>Take the photo when the frame turns green and stays steady</small></div><button class="sw" id="autoSw"></button></div>
-    <div class="row"><div><div>4K camera</div><small>Sharper photos, but the preview can lag on older phones</small></div><button class="sw" id="hiresSw"></button></div>
-    <div class="row"><div><div>Look strength</div><small>How strong the film look is</small></div><div style="width:45%"><input type="range" id="strength" min="0" max="100" value="100"></div></div>
-    <div class="row"><div><div>Grain</div></div><div style="width:45%"><input type="range" id="grain" min="0" max="100" value="35"></div></div>
-    <div class="row"><div><div>Date stamp</div><small>Orange date in the corner</small></div><button class="sw" id="stampSw"></button></div>
-    <div class="row"><div><div>Stamp format</div></div><div class="seg" id="stampFmt"><button data-f="ymd" class="on">'26 12 17</button><button data-f="mdy">12/17/26</button><button data-f="dmy">17.12.26</button></div></div>
-    <div class="row"><div><div>Border</div><small>Adds a printed-photo frame</small></div><div class="seg" id="borderSeg"><button data-b="none" class="on">None</button><button data-b="thin">Thin</button><button data-b="print">Print</button><button data-b="black">Black</button></div></div>
-    <div class="row" style="display:block"><div style="margin-bottom:8px">Caption on print border</div><input type="text" id="caption" placeholder="e.g. summer, 2026" maxlength="40"></div>
+    <div class="row"><div><div>4K camera</div><small>Sharper photos; the preview can lag on older phones</small></div><button class="sw" id="hiresSw"></button></div>
+    <div class="row"><div><div>Look strength</div></div><div style="width:45%"><input type="range" id="strength" min="0" max="100" value="100"></div></div>
+    <div class="row"><div><div>Grain</div></div><div style="width:45%"><input type="range" id="grain" min="0" max="100" value="30"></div></div>
+    <div class="row"><div><div>Date format</div></div><div class="seg" id="stampFmt"><button data-f="ymd" class="on">'26 12 17</button><button data-f="mdy">12/17/26</button><button data-f="dmy">17.12.26</button></div></div>
     <div class="row"><div><div>Screen flash</div><small>Lights your face with the selfie camera</small></div><button class="sw" id="flashSw"></button></div>
-    <div class="row"><div><div>Mirror selfies</div><small>Save front camera photos as you see them</small></div><button class="sw on" id="mirrorSw"></button></div>
-    <div class="row"><div><div>Edit a photo</div><small>Apply the current look to a library photo</small></div><button class="btn ghost" id="importBtn">Choose</button></div>
+    <div class="row"><div><div>Mirror selfies</div></div><button class="sw on" id="mirrorSw"></button></div>
+    <div class="row"><div><div>Edit a photo</div><small>Open a library photo in the editor</small></div><button class="btn ghost" id="importBtn">Choose</button></div>
+  </div>
+</section>
+
+<section class="page" id="editPage">
+  <div class="viewer" id="editView"><canvas id="editCanvas"></canvas></div>
+  <div class="strip" id="lookStrip"></div>
+  <div class="strip" id="borderStrip" style="padding-top:2px"></div>
+  <div class="ebar">
+    <button class="round" id="editDiscard" aria-label="Discard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    <button class="btn" id="editSave">✓ Keep</button>
   </div>
 </section>
 
@@ -205,13 +195,12 @@
 <section class="page" id="viewPage">
   <div class="top"><button class="chip" id="viewClose">Back</button><span id="viewDate" style="color:var(--mute);font-size:13px"></span><button class="chip" id="viewDel">Delete</button></div>
   <div class="viewer"><img id="viewImg" alt=""></div>
-  <div class="vbar"><button class="btn ghost" id="viewSave">Save</button><button class="btn" id="viewShare">Share</button></div>
+  <div class="vbar"><button class="btn ghost" id="viewSave">Save to Photos</button><button class="btn" id="viewShare">Share</button></div>
 </section>
 
 <input type="file" id="fileIn" accept="image/*" hidden>
 <div class="flash" id="flash"></div>
 <div class="toast" id="toast"></div>
-<canvas id="work" hidden></canvas>
 
 <script>
 'use strict';
@@ -220,84 +209,55 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('sw_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('sw_' + k, JSON.stringify(v)); } catch {} }
 };
+const SPARKLE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z"/><path d="M19 15.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" opacity=".7"/></svg>';
+const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>';
 
 /* ---------------- state ---------------- */
 const RATIOS = [['3:4', 3/4], ['1:1', 1], ['4:5', 4/5], ['9:16', 9/16], ['2:3', 2/3]];
 const TIMERS = [0, 3, 10];
 const S = {
-  ratio: store.get('ratio', 0), facing: store.get('facing', 'environment'), grid: store.get('grid', false),
-  timer: store.get('timer', 0), look: store.get('look', 'clean'), strength: store.get('strength', 100), grain: store.get('grain', 35),
-  stamp: store.get('stamp', false), stampFmt: store.get('stampFmt', 'ymd'), border: store.get('border', 'none'), caption: store.get('caption', ''),
-  flash: store.get('flash', false), mirror: store.get('mirror', true), zoom: 1,
-  spot: store.get('spot', true), hires: store.get('hires', false), spotCrop: store.get('spotCrop', true), auto: store.get('auto', false), busy: false
+  ratio: store.get('ratio', 0), facing: store.get('facing', 'environment'), grid: store.get('grid', true), timer: store.get('timer', 0),
+  hires: store.get('hires', false), strength: store.get('strength', 100), grain: store.get('grain', 30), stampFmt: store.get('stampFmt', 'ymd'),
+  flash: store.get('flash', false), mirror: store.get('mirror', true),
+  look: store.get('look2', 'original'), border: store.get('border2', 'none'),
+  zoom: 1, zoomTarget: 1, busy: false
 };
-const save = (...keys) => keys.forEach(k => store.set(k, S[k]));
+const save = (...keys) => keys.forEach(k => store.set(k === 'look' ? 'look2' : k === 'border' ? 'border2' : k, S[k]));
 
-/* ---------------- looks ----------------
-   Each look: exposure (-1..1), contrast, saturation, warmth, tint, fade (lifted blacks), shadows/highlights tint, bw, vignette, grain multiplier */
+/* ---------------- looks (applied in the editor) ---------------- */
 const LOOKS = [
-  { id: 'clean', name: 'Clean', sw: '#9aa0a6' },
-  { id: 'honey', name: 'Honey', exp: .05, con: .08, sat: .05, warm: .16, fade: .06, sh: [10, 4, -6], hi: [8, 4, -10], vig: .25, g: 1, sw: '#d9a35f' },
-  { id: 'coast', name: 'Coast', exp: .06, con: -.04, sat: -.08, warm: -.04, tint: -.02, fade: .12, sh: [-4, 6, 10], hi: [6, 4, 0], vig: .15, g: .8, sw: '#8fb3bf' },
-  { id: 'disposable', name: 'Point & Shoot', exp: .08, con: .16, sat: .12, warm: .1, tint: .04, fade: .08, sh: [-2, 6, 2], hi: [12, 6, -8], vig: .45, g: 1.4, sw: '#c9a24d' },
-  { id: 'nocturne', name: 'Nocturne', exp: -.06, con: .14, sat: -.15, warm: -.12, fade: .04, sh: [-6, 0, 14], hi: [4, 2, 8], vig: .4, g: 1.1, sw: '#3d4a6b' },
-  { id: 'faded', name: 'Faded', exp: .04, con: -.16, sat: -.22, warm: .05, fade: .2, sh: [6, 4, 8], hi: [4, 2, -2], vig: .2, g: .9, sw: '#b6aea2' },
-  { id: 'verdant', name: 'Verdant', exp: 0, con: .1, sat: .05, warm: -.02, tint: -.06, fade: .06, sh: [-6, 8, 0], hi: [8, 6, -6], vig: .3, g: 1, sw: '#6f8f5e' },
-  { id: 'rosewater', name: 'Rosewater', exp: .07, con: -.05, sat: -.05, warm: .06, tint: .08, fade: .1, sh: [8, 0, 6], hi: [10, 2, 2], vig: .2, g: .8, sw: '#d6a2a8' },
-  { id: 'silver', name: 'Silver', bw: 1, exp: .02, con: .22, fade: .05, sh: [0, 0, 0], hi: [0, 0, 0], vig: .4, g: 1.3, sw: '#777' },
-  { id: 'paper', name: 'Paper', bw: 1, exp: .06, con: -.08, fade: .16, sh: [10, 6, 0], hi: [6, 4, -6], vig: .3, g: 1.2, sw: '#a8998a' }
+  { id: 'original', name: 'Original' },
+  { id: 'honey', name: 'Honey', exp: .05, con: .08, sat: .05, warm: .16, fade: .06, sh: [10, 4, -6], hi: [8, 4, -10], vig: .25, g: 1 },
+  { id: 'coast', name: 'Coast', exp: .06, con: -.04, sat: -.08, warm: -.04, tint: -.02, fade: .12, sh: [-4, 6, 10], hi: [6, 4, 0], vig: .15, g: .8 },
+  { id: 'disposable', name: 'Point & Shoot', exp: .08, con: .16, sat: .12, warm: .1, tint: .04, fade: .08, sh: [-2, 6, 2], hi: [12, 6, -8], vig: .45, g: 1.4 },
+  { id: 'nocturne', name: 'Nocturne', exp: -.06, con: .14, sat: -.15, warm: -.12, fade: .04, sh: [-6, 0, 14], hi: [4, 2, 8], vig: .4, g: 1.1 },
+  { id: 'faded', name: 'Faded', exp: .04, con: -.16, sat: -.22, warm: .05, fade: .2, sh: [6, 4, 8], hi: [4, 2, -2], vig: .2, g: .9 },
+  { id: 'verdant', name: 'Verdant', con: .1, sat: .05, warm: -.02, tint: -.06, fade: .06, sh: [-6, 8, 0], hi: [8, 6, -6], vig: .3, g: 1 },
+  { id: 'rosewater', name: 'Rosewater', exp: .07, con: -.05, sat: -.05, warm: .06, tint: .08, fade: .1, sh: [8, 0, 6], hi: [10, 2, 2], vig: .2, g: .8 },
+  { id: 'silver', name: 'Silver', bw: 1, exp: .02, con: .22, fade: .05, vig: .4, g: 1.3 },
+  { id: 'sepia', name: 'Sepia', bw: 1, exp: .06, con: -.08, fade: .16, sh: [10, 6, 0], hi: [6, 4, -6], vig: .3, g: 1.2 }
 ];
 const lookById = id => LOOKS.find(l => l.id === id) || LOOKS[0];
-
-function cssFilterFor(l, k) {
-  if (l.id === 'clean') return 'none';
-  const f = [];
-  const exp = (l.exp || 0) * k, con = (l.con || 0) * k, sat = (l.sat || 0) * k, warm = (l.warm || 0) * k, fade = (l.fade || 0) * k;
-  f.push(`brightness(${(1 + exp + fade * .3).toFixed(3)})`);
-  f.push(`contrast(${(1 + con - fade * .6).toFixed(3)})`);
-  if (l.bw) f.push(`grayscale(${k.toFixed(2)})`); else f.push(`saturate(${(1 + sat).toFixed(3)})`);
-  if (warm > 0) f.push(`sepia(${(warm * 1.4).toFixed(3)})`);
-  if (warm < 0) f.push(`hue-rotate(${(warm * 40).toFixed(1)}deg)`);
-  if (l.bw && l.sh && l.sh[0] > 0) f.push(`sepia(${(.12 * k).toFixed(2)})`);
-  return f.join(' ');
-}
-
-/* Pixel pipeline used for saved photos. */
 function applyLook(ctx, w, h, l, k, grainAmt) {
+  if (l.id === 'original') return;
   const img = ctx.getImageData(0, 0, w, h), d = img.data;
-  if (l.id !== 'clean' && k > 0) {
-    const exp = 1 + (l.exp || 0) * k, con = 1 + (l.con || 0) * k, sat = 1 + (l.sat || 0) * k;
-    const warm = (l.warm || 0) * k * 40, tint = (l.tint || 0) * k * 30, fade = (l.fade || 0) * k * 255;
-    const sh = (l.sh || [0, 0, 0]).map(v => v * k), hi = (l.hi || [0, 0, 0]).map(v => v * k);
-    const bw = (l.bw || 0) * k;
-    // build per-channel LUT for exposure/contrast/fade
-    const lut = new Float32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let v = i / 255 * exp;
-      v = (v - .5) * con + .5;
-      v = Math.min(1, Math.max(0, v));
-      v = v * (255 - fade) + fade;
-      lut[i] = v;
-    }
-    for (let p = 0; p < d.length; p += 4) {
-      let r = lut[d[p]], g = lut[d[p + 1]], b = lut[d[p + 2]];
-      const L = .299 * r + .587 * g + .114 * b;
-      if (bw) { r = r + (L - r) * bw; g = g + (L - g) * bw; b = b + (L - b) * bw; }
-      else { r = L + (r - L) * sat; g = L + (g - L) * sat; b = L + (b - L) * sat; }
-      r += warm; b -= warm; g -= tint; r += tint * .4; b += tint * .4;
-      const t = L / 255, s = 1 - t;
-      r += sh[0] * s + hi[0] * t; g += sh[1] * s + hi[1] * t; b += sh[2] * s + hi[2] * t;
-      d[p] = r < 0 ? 0 : r > 255 ? 255 : r;
-      d[p + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
-      d[p + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
-    }
-  }
-  const gm = grainAmt * (l.id === 'clean' ? .5 : (l.g || 1)) * 28;
-  if (gm > 0) {
-    for (let p = 0; p < d.length; p += 4) {
-      const n = (Math.random() + Math.random() - 1) * gm;
-      d[p] += n; d[p + 1] += n; d[p + 2] += n;
-    }
+  const exp = 1 + (l.exp || 0) * k, con = 1 + (l.con || 0) * k, sat = 1 + (l.sat || 0) * k;
+  const warm = (l.warm || 0) * k * 40, tint = (l.tint || 0) * k * 30, fade = (l.fade || 0) * k * 255;
+  const sh = (l.sh || [0, 0, 0]).map(v => v * k), hi = (l.hi || [0, 0, 0]).map(v => v * k), bw = (l.bw || 0) * k;
+  const lut = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { let v = i / 255 * exp; v = (v - .5) * con + .5; v = Math.min(1, Math.max(0, v)); lut[i] = v * (255 - fade) + fade; }
+  const gm = grainAmt * (l.g || 1) * 26;
+  for (let p = 0; p < d.length; p += 4) {
+    let r = lut[d[p]], g = lut[d[p + 1]], b = lut[d[p + 2]];
+    const L = .299 * r + .587 * g + .114 * b;
+    if (bw) { r += (L - r) * bw; g += (L - g) * bw; b += (L - b) * bw; }
+    else { r = L + (r - L) * sat; g = L + (g - L) * sat; b = L + (b - L) * sat; }
+    r += warm + tint * .4; b += -warm + tint * .4; g -= tint;
+    const t = L / 255, s = 1 - t;
+    r += sh[0] * s + hi[0] * t; g += sh[1] * s + hi[1] * t; b += sh[2] * s + hi[2] * t;
+    if (gm) { const n = (Math.random() + Math.random() - 1) * gm; r += n; g += n; b += n; }
+    d[p] = r; d[p + 1] = g; d[p + 2] = b;
   }
   ctx.putImageData(img, 0, 0);
   const v = (l.vig || 0) * k;
@@ -308,6 +268,42 @@ function applyLook(ctx, w, h, l, k, grainAmt) {
   }
 }
 
+/* ---------------- borders (applied in the editor) ---------------- */
+const BORDERS = [['none', 'None'], ['white', 'White'], ['paper', 'Paper'], ['info', 'Info'], ['date', 'Date']];
+function stampText(d) {
+  const yy = String(d.getFullYear()).slice(2), mm = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+  return S.stampFmt === 'mdy' ? `${mm}/${dd}/${yy}` : S.stampFmt === 'dmy' ? `${dd}.${mm}.${yy}` : `'${yy} ${mm} ${dd}`;
+}
+function drawStamp(ctx, w, h, date) {
+  const fs = Math.round(Math.min(w, h) * .045);
+  ctx.save(); ctx.font = `600 ${fs}px "Courier New", monospace`; ctx.textAlign = 'right';
+  ctx.shadowColor = 'rgba(255,90,0,.8)'; ctx.shadowBlur = fs * .4; ctx.fillStyle = '#ff8a1f';
+  ctx.fillText(stampText(date), w * .94, h * .95); ctx.restore();
+}
+function withBorder(src, kind, meta) {
+  if (kind === 'none' || kind === 'date') return src;
+  const w = src.width, h = src.height, m = Math.min(w, h);
+  const side = m * (kind === 'white' ? .035 : .05), top = side, bottom = kind === 'white' ? side : kind === 'info' ? m * .17 : m * .2;
+  const c = document.createElement('canvas'); c.width = Math.round(w + side * 2); c.height = Math.round(h + top + bottom);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = kind === 'paper' ? '#f3eee4' : '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+  if (kind === 'paper') {
+    const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+    for (let p = 0; p < d.length; p += 4) { const n = (Math.random() - .5) * 7; d[p] += n; d[p + 1] += n; d[p + 2] += n; }
+    ctx.putImageData(img, 0, 0);
+  }
+  ctx.drawImage(src, side, top);
+  if (kind === 'info') {
+    const cx = c.width / 2, y = top + h + bottom / 2, fs = m * .03;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#1b1b1b'; ctx.font = `600 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(meta.title, cx, y - fs * .75);
+    ctx.fillStyle = '#7a7a7a'; ctx.font = `${fs * .78}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+    ctx.fillText(meta.detail, cx, y + fs * .85);
+  }
+  return c;
+}
+
 /* ---------------- camera ---------------- */
 const video = $('video'), frame = $('frame');
 let stream = null;
@@ -316,218 +312,307 @@ async function startCamera() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camError('This browser can\'t open the camera here. Open the page over https in Safari.');
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: S.facing }, width: { ideal: S.hires ? 3840 : 1920 }, height: { ideal: S.hires ? 2160 : 1080 } }
-    });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: { ideal: S.facing }, width: { ideal: S.hires ? 3840 : 1920 }, height: { ideal: S.hires ? 2160 : 1080 } } });
     video.srcObject = stream;
     await video.play().catch(() => {});
-    video.classList.toggle('mirror', S.facing === 'user');
+    applyZoom();
   } catch (e) {
-    camError(e && e.name === 'NotAllowedError' ? 'Camera permission was denied. Allow it in Settings › Safari › Camera, then try again.' : 'Couldn\'t start the camera (' + (e && e.name || 'error') + ').');
+    camError(e && e.name === 'NotAllowedError' ? 'Camera permission was denied. Allow it in Settings › Apps › Safari › Camera, then try again.' : 'Couldn\'t start the camera (' + (e && e.name || 'error') + ').');
   }
 }
 function camError(t) { $('camMsgText').textContent = t; $('camMsg').style.display = 'flex'; }
-
-/* ---------------- layout ---------------- */
 function layout() {
   const st = $('stage'), r = RATIOS[S.ratio][1];
-  const W = st.clientWidth - 16, H = st.clientHeight - 8;
-  let w = W, h = W / r;
-  if (h > H) { h = H; w = H * r; }
+  const W = st.clientWidth - 24, H = st.clientHeight - 4;
+  let w = W, h = W / r; if (h > H) { h = H; w = H * r; }
   frame.style.width = Math.round(w) + 'px'; frame.style.height = Math.round(h) + 'px';
   $('ratioBtn').textContent = RATIOS[S.ratio][0];
-  Spot.reset(); applyZoom(); applyPreview();
+  Guide.stop(); applyZoom(); syncUI();
 }
 function applyZoom() {
-  video.style.transform = (S.facing === 'user' ? 'scaleX(-1) ' : '') + `scale(${S.zoom})`;
-  document.querySelectorAll('#zoomPill button').forEach(b => b.classList.toggle('on', +b.dataset.z === S.zoom));
+  video.style.transform = (S.facing === 'user' ? 'scaleX(-1) ' : '') + `scale(${S.zoom.toFixed(3)})`;
+  const btns = [...$('zooms').querySelectorAll('button')];
+  const preset = btns.find(b => Math.abs(+b.dataset.z - S.zoom) < .05);
+  btns.forEach(b => { b.classList.toggle('on', b === preset); b.textContent = b.dataset.z + '×'; });
+  if (!preset) { // show the live zoom on the nearest button, e.g. 1.8×
+    const near = btns.reduce((a, b) => Math.abs(+b.dataset.z - S.zoom) < Math.abs(+a.dataset.z - S.zoom) ? b : a);
+    near.classList.add('on'); near.textContent = S.zoom.toFixed(1) + '×';
+  }
 }
-function applyPreview() {
-  const l = lookById(S.look), k = S.strength / 100;
-  video.style.filter = cssFilterFor(l, k);
-  const v = (l.vig || 0) * k;
-  $('vig').style.background = v ? `radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,${(v * .7).toFixed(2)}) 100%)` : 'none';
-  $('stampPrev').style.display = S.stamp ? 'block' : 'none';
-  $('stampPrev').textContent = stampText();
-  $('grid').classList.toggle('on', S.grid);
-  $('spotBtn').classList.toggle('on', S.spot);
-  $('gridBtn').classList.toggle('on', S.grid);
-  $('timerBtn').textContent = S.timer ? S.timer + 's' : 'Off';
-  $('timerBtn').classList.toggle('on', !!S.timer);
-  document.querySelectorAll('.look').forEach(el => el.classList.toggle('on', el.dataset.id === S.look));
+(function zoomLoop() {   // smooth zoom animation
+  requestAnimationFrame(zoomLoop);
+  if (Math.abs(S.zoom - S.zoomTarget) > .004) { S.zoom += (S.zoomTarget - S.zoom) * .12; applyZoom(); }
+})();
+// the part of the camera image that's visible at a given zoom
+function region(z = S.zoom) {
+  const vw = video.videoWidth, vh = video.videoHeight, r = RATIOS[S.ratio][1];
+  let cw = vw, ch = vw / r; if (ch > vh) { ch = vh; cw = vh * r; }
+  cw /= z; ch /= z;
+  return { sx: (vw - cw) / 2, sy: (vh - ch) / 2, cw, ch };
 }
-function stampText(d = new Date()) {
-  const yy = String(d.getFullYear()).slice(2), mm = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
-  return S.stampFmt === 'mdy' ? `${mm}/${dd}/${yy}` : S.stampFmt === 'dmy' ? `${dd}.${mm}.${yy}` : `'${yy} ${mm} ${dd}`;
+function syncUI() {
+  $('grid').classList.toggle('on', S.grid); $('gridBtn').classList.toggle('on', S.grid);
+  $('timerBtn').textContent = S.timer ? S.timer + 's' : 'Off'; $('timerBtn').classList.toggle('on', !!S.timer);
 }
 
-/* ---------------- capture ---------------- */
+/* ---------------- guided framing ----------------
+   ✦ scans the scene once (in frame-worker.js, a background thread), picks the best spot and
+   describes it. Then the worker follows that spot as you move the phone; once it's centred
+   the camera zooms in until the spot fills the frame and the guide turns green. */
+const Guide = (() => {
+  const FW = 240, snap = document.createElement('canvas'), sctx = snap.getContext('2d', { willReadFrequently: true });
+  let worker = null, state = 'idle', box = null, label = '', light = 'normal', horizon = null, waiting = false, spare = null, settled = 0;
+  const target = $('target'), tag = $('tag'), status = $('status'), btn = $('scanBtn'), path = $('path');
+
+  function setStatus(text, cls) { if (status.textContent !== text) status.textContent = text; status.className = 'status ' + (cls || ''); }
+  function setBtn(kind) { btn.innerHTML = kind === 'close' ? CLOSE : kind === 'again' ? AGAIN : SPARKLE; btn.classList.toggle('busy', kind === 'busy'); }
+  function grab() {
+    const reg = region(1), r = RATIOS[S.ratio][1], w = FW, h = Math.round(FW / r) & ~3;   // always the 1× view
+    if (snap.width !== w || snap.height !== h) { snap.width = w; snap.height = h; }
+    sctx.drawImage(video, reg.sx, reg.sy, reg.cw, reg.ch, 0, 0, w, h);
+    const data = sctx.getImageData(0, 0, w, h).data;
+    const buf = spare && spare.byteLength === data.byteLength ? spare : new ArrayBuffer(data.byteLength);
+    new Uint8ClampedArray(buf).set(data); spare = null;
+    return { buf, w, h };
+  }
+  function send(type) {
+    if (!worker || waiting || !video.videoWidth) return false;
+    const f = grab(); waiting = true;
+    worker.postMessage({ type, ...f }, [f.buf]); return true;
+  }
+  function onMessage(m) {
+    if (m.type === 'detector') { if (!m.ok) console.warn('detector off:', m.error); return; }
+    waiting = false; if (m.buf) spare = m.buf;
+    if (m.type === 'scanned') {
+      if (state !== 'scanning') return;
+      box = m.box; label = m.label; light = m.light; horizon = m.horizon;
+      $('scanfx').classList.remove('on');
+      state = 'guiding'; setBtn('close'); settled = 0; tag.textContent = label; render(); loop();
+    } else if (m.type === 'tracked') {
+      if (state !== 'guiding' && state !== 'locked') return;
+      if (m.lost) { lost(); return; }
+      box = m.box; horizon = m.horizon; render();
+    }
+  }
+  function loop() {
+    if (state !== 'guiding' && state !== 'locked') return;
+    if (document.visibilityState === 'visible' && !document.querySelector('.page.open')) send('track');
+    setTimeout(loop, 70);
+  }
+  function lost() {
+    state = 'lost'; S.zoomTarget = 1; hideGuide();
+    setStatus('Lost the spot — tap ↻ to scan again', 'amber'); setBtn('again');
+  }
+  function hideGuide() { target.style.display = tag.style.display = path.style.display = 'none'; $('level').style.display = 'none'; }
+  function render() {
+    if (!box) return;
+    const fw = frame.clientWidth, fh = frame.clientHeight, z = S.zoom, mir = S.facing === 'user';
+    // box is in 1× view coordinates; map it into the (possibly zoomed) preview
+    const toX = x => ((mir ? 1 - x : x) - .5) * z + .5, toY = y => (y - .5) * z + .5;
+    const bx = mir ? toX(box.x + box.w) : toX(box.x), by = toY(box.y), bw = box.w * z, bh = box.h * z;
+    const cx = bx + bw / 2, cy = by + bh / 2, dx = cx - .5, dy = cy - .5;
+    const centred = Math.abs(dx) < .06 && Math.abs(dy) < .06;
+    // zoom so the spot fills the frame once you're on it; back out if you wander off
+    if (centred) S.zoomTarget = Math.min(3, Math.max(1, .94 / box.w));
+    else if (Math.abs(dx) > .28 || Math.abs(dy) > .28) S.zoomTarget = Math.max(1, S.zoomTarget * .97);
+    const filled = bw > .86 && centred;
+    if (filled) settled++; else settled = 0;
+    state = settled > 3 ? 'locked' : 'guiding';
+    const go = state === 'locked';
+    target.style.display = 'block'; target.classList.toggle('go', go);
+    target.style.left = (bx * fw) + 'px'; target.style.top = (by * fh) + 'px';
+    target.style.width = (bw * fw) + 'px'; target.style.height = (bh * fh) + 'px';
+    target.style.opacity = filled ? .55 : 1;
+    // label sits under the box (inside it once the spot fills the frame)
+    tag.style.display = 'block'; tag.classList.toggle('go', go);
+    const ty = Math.min(fh - 46, (by + bh) * fh + 8);
+    tag.style.left = Math.max(8, Math.min(fw - tag.offsetWidth - 8, bx * fw)) + 'px'; tag.style.top = (filled ? fh * .55 : ty) + 'px';
+    // dotted path from the centre to the spot
+    if (!filled && (Math.abs(dx) > .03 || Math.abs(dy) > .03)) {
+      path.style.display = 'block';
+      path.setAttribute('x1', fw / 2); path.setAttribute('y1', fh / 2); path.setAttribute('x2', cx * fw); path.setAttribute('y2', cy * fh);
+    } else path.style.display = 'none';
+    // level line in the middle; green when the horizon is straight
+    const lvl = $('lvl'), tick = $('lvlTick'), L = fw * .18, ang = horizon ? horizon.angle * (mir ? -1 : 1) : 0;
+    const level = Math.abs(ang) < 1.6, col = level ? (go ? '#5be38a' : '#ffc93c') : '#ff7a50';
+    const ca = Math.cos(ang * Math.PI / 180), sa = Math.sin(ang * Math.PI / 180);
+    lvl.setAttribute('x1', fw / 2 - L * ca); lvl.setAttribute('y1', fh / 2 - L * sa); lvl.setAttribute('x2', fw / 2 + L * ca); lvl.setAttribute('y2', fh / 2 + L * sa);
+    tick.setAttribute('x1', fw / 2 + 8 * sa); tick.setAttribute('y1', fh / 2 - 8 * ca); tick.setAttribute('x2', fw / 2 - 8 * sa); tick.setAttribute('y2', fh / 2 + 8 * ca);
+    lvl.setAttribute('stroke', col); tick.setAttribute('stroke', col); $('level').style.display = 'block';
+    // what to do next
+    if (!level && centred) setStatus(`Straighten up — turn ${ang > 0 ? 'clockwise ↻' : 'counter-clockwise ↺'}`, 'amber');
+    else if (!centred) {
+      const h = Math.abs(dx) > .06 ? (dx > 0 ? 'right' : 'left') : '', v = Math.abs(dy) > .06 ? (dy > 0 ? 'down' : 'up') : '';
+      setStatus(`Aim ${[h, v].filter(Boolean).join(' and ')}`, 'amber');
+    } else if (!go) setStatus('Lining it up…', 'go');
+    else setStatus(light === 'golden' ? 'Gorgeous light — hold it there' : light === 'dark' ? 'Nice — hold very still' : 'That\'s the shot — hold steady', 'go');
+  }
+  return {
+    init() {
+      setBtn('sparkle');
+      try {
+        worker = new Worker('frame-worker.js');
+        worker.onmessage = e => onMessage(e.data);
+        worker.onerror = e => { console.warn('guide worker', e.message); waiting = false; };
+      } catch (e) { console.warn('no worker', e); }
+    },
+    toggle() { if (state === 'idle' || state === 'lost') this.scan(); else this.stop(); },
+    scan() {
+      if (!video.videoWidth) { toast('Camera not ready'); return; }
+      state = 'scanning'; hideGuide(); S.zoomTarget = 1; setBtn('busy');
+      $('scanfx').classList.add('on'); setStatus('Reading the scene…', 'amber');
+      // let the sweep play for a moment, then send a frame (retry if the worker is still busy)
+      const go = () => { if (state === 'scanning' && !send('scan')) setTimeout(go, 100); };
+      setTimeout(go, 500);
+    },
+    stop() {
+      state = 'idle'; box = null; settled = 0; S.zoomTarget = 1; hideGuide();
+      $('scanfx').classList.remove('on'); setBtn('sparkle'); setStatus('Tap ✦ to find the best shot', '');
+      if (worker) worker.postMessage({ type: 'reset' });
+    },
+    afterShot() { if (state === 'locked' || state === 'guiding') this.stop(); },
+    get state() { return state; }
+  };
+})();
+
+/* ---------------- capture → editor ---------------- */
 function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1600); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-
 async function shoot() {
   if (S.busy) return;
   if (!stream || !video.videoWidth) { toast('Camera not ready'); return; }
   S.busy = true;
   try {
-    if (S.timer) {
-      const cd = $('countdown'); cd.style.display = 'flex';
-      for (let i = S.timer; i > 0; i--) { cd.textContent = i; await sleep(1000); }
-      cd.style.display = 'none';
-    }
-    const fl = $('flash');
-    if (S.flash && S.facing === 'user') { fl.style.transition = 'none'; fl.style.opacity = 1; await sleep(260); }
-    const src = grabFrame();
-    if (S.flash && S.facing === 'user') { fl.style.transition = 'opacity .35s'; fl.style.opacity = 0; }
-    else { fl.style.transition = 'none'; fl.style.opacity = .7; requestAnimationFrame(() => { fl.style.transition = 'opacity .3s'; fl.style.opacity = 0; }); }
+    if (S.timer) { const cd = $('countdown'); cd.style.display = 'flex'; for (let i = S.timer; i > 0; i--) { cd.textContent = i; await sleep(1000); } cd.style.display = 'none'; }
+    const fl = $('flash'), front = S.facing === 'user';
+    if (S.flash && front) { fl.style.transition = 'none'; fl.style.opacity = 1; await sleep(260); }
+    const shot = grabFrame(), zoom = S.zoom;
+    fl.style.transition = 'none'; fl.style.opacity = S.flash && front ? 1 : .7;
+    requestAnimationFrame(() => { fl.style.transition = 'opacity .3s'; fl.style.opacity = 0; });
     if (navigator.vibrate) navigator.vibrate(15);
-    await finishAndSave(src);
+    Guide.afterShot();
+    Editor.open(shot, new Date(), zoom);
   } finally { S.busy = false; }
 }
-
-function visibleRegion() {
-  const vw = video.videoWidth, vh = video.videoHeight, r = RATIOS[S.ratio][1];
-  let cw = vw, ch = vw / r;
-  if (ch > vh) { ch = vh; cw = vh * r; }
-  cw /= S.zoom; ch /= S.zoom;
-  return { sx: (vw - cw) / 2, sy: (vh - ch) / 2, cw, ch };
-}
 function grabFrame() {
-  let { sx, sy, cw, ch } = visibleRegion();
-  const b = S.spot && S.spotCrop ? Spot.box() : null;
-  if (b && b.w < .97) { sx += b.x * cw; sy += b.y * ch; cw *= b.w; ch *= b.h; }
-  const maxSide = 3000, sc = Math.min(1, maxSide / Math.max(cw, ch));
-  const c = document.createElement('canvas');
-  c.width = Math.round(cw * sc); c.height = Math.round(ch * sc);
+  const { sx, sy, cw, ch } = region();
+  const sc = Math.min(1, 3000 / Math.max(cw, ch));
+  const c = document.createElement('canvas'); c.width = Math.round(cw * sc); c.height = Math.round(ch * sc);
   const ctx = c.getContext('2d');
   if (S.facing === 'user' && S.mirror) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
   ctx.drawImage(video, sx, sy, cw, ch, 0, 0, c.width, c.height);
   return c;
 }
 
-async function finishAndSave(src, date = new Date()) {
-  const w = src.width, h = src.height, ctx = src.getContext('2d', { willReadFrequently: true });
-  applyLook(ctx, w, h, lookById(S.look), S.strength / 100, S.grain / 100);
-  if (S.stamp) drawStamp(ctx, w, h, date);
-  const out = addBorder(src);
-  const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', .93));
-  await db.add({ blob, t: date.getTime(), look: S.look });
-  refreshThumb();
-  toast('Saved to roll');
-}
-
-function drawStamp(ctx, w, h, date) {
-  const t = stampText(date), fs = Math.round(Math.min(w, h) * .045);
-  ctx.save();
-  ctx.font = `600 ${fs}px "Courier New", monospace`;
-  ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
-  const x = w * .94, y = h * .95;
-  ctx.shadowColor = 'rgba(255,90,0,.8)'; ctx.shadowBlur = fs * .4;
-  ctx.fillStyle = '#ff8a1f';
-  if (ctx.letterSpacing !== undefined) ctx.letterSpacing = fs * .08 + 'px';
-  ctx.fillText(t, x, y);
-  ctx.restore();
-}
-
-function addBorder(src) {
-  if (S.border === 'none') return src;
-  const w = src.width, h = src.height, m = Math.min(w, h);
-  let side, top, bottom, bg = '#f4f0e8';
-  if (S.border === 'thin') { side = top = bottom = m * .035; bg = '#ffffff'; }
-  else if (S.border === 'black') { side = top = m * .04; bottom = m * .16; bg = '#121212'; }
-  else { side = top = m * .055; bottom = m * .22; }
-  const c = document.createElement('canvas');
-  c.width = Math.round(w + side * 2); c.height = Math.round(h + top + bottom);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, c.width, c.height);
-  // faint paper texture
-  if (S.border === 'print') {
-    const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
-    for (let p = 0; p < d.length; p += 4) { const n = (Math.random() - .5) * 6; d[p] += n; d[p + 1] += n; d[p + 2] += n; }
-    ctx.putImageData(img, 0, 0);
+const Editor = (() => {
+  let src = null, small = null, date = null, zoom = 1;
+  const view = $('editCanvas');
+  function scaled(c, max) {
+    const s = Math.min(1, max / Math.max(c.width, c.height)), o = document.createElement('canvas');
+    o.width = Math.round(c.width * s); o.height = Math.round(c.height * s); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o;
   }
-  ctx.drawImage(src, side, top);
-  if (S.caption && S.border !== 'thin') {
-    const fs = Math.round(m * .05);
-    ctx.fillStyle = S.border === 'black' ? '#e9e4da' : '#2b2824';
-    ctx.font = `italic ${fs}px "Snell Roundhand", "Segoe Script", "Bradley Hand", Georgia, serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(S.caption, c.width / 2, top + h + bottom / 2);
+  function meta() {
+    const ua = navigator.userAgent, device = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : 'camera';
+    return { title: `Stillwell · ${device}`, detail: `${zoom.toFixed(1)}×   ${date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}   ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` };
   }
-  return c;
-}
+  function render(base, look, border) {
+    const c = document.createElement('canvas'); c.width = base.width; c.height = base.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(base, 0, 0);
+    applyLook(ctx, c.width, c.height, lookById(look), S.strength / 100, S.grain / 100);
+    if (border === 'date') drawStamp(ctx, c.width, c.height, date);
+    return withBorder(c, border, meta());
+  }
+  function paint() {
+    const out = render(small, S.look, S.border);
+    view.width = out.width; view.height = out.height; view.getContext('2d').drawImage(out, 0, 0);
+    document.querySelectorAll('#lookStrip .opt').forEach(o => o.classList.toggle('on', o.dataset.id === S.look));
+    document.querySelectorAll('#borderStrip .opt').forEach(o => o.classList.toggle('on', o.dataset.id === S.border));
+  }
+  function buildStrips() {
+    const thumbBase = scaled(src, 140), ls = $('lookStrip'); ls.innerHTML = '';
+    for (const l of LOOKS) {
+      const b = document.createElement('button'); b.className = 'opt'; b.dataset.id = l.id;
+      b.appendChild(render(thumbBase, l.id, 'none')); b.append(l.name);
+      b.onclick = () => { S.look = l.id; save('look'); paint(); };
+      ls.appendChild(b);
+    }
+    const bs = $('borderStrip'); bs.innerHTML = '';
+    const icon = { none: '<i style="width:26px;height:30px;background:#666"></i>', white: '<i style="width:26px;height:30px;background:#666;outline:3px solid #fff"></i>',
+      paper: '<i style="width:24px;height:26px;background:#666;border:3px solid #f3eee4;border-bottom-width:8px"></i>', info: '<i style="width:24px;height:26px;background:#666;border:3px solid #fff;border-bottom-width:9px"></i>',
+      date: '<i style="width:26px;height:30px;background:#666;position:relative"><b style="position:absolute;right:3px;bottom:3px;width:8px;height:3px;background:#ff8a1f"></b></i>' };
+    for (const [id, name] of BORDERS) {
+      const b = document.createElement('button'); b.className = 'opt'; b.dataset.id = id;
+      b.innerHTML = `<span class="bd">${icon[id]}</span>${name}`;
+      b.onclick = () => { S.border = id; save('border'); paint(); };
+      bs.appendChild(b);
+    }
+  }
+  return {
+    open(canvas, d, z) { src = canvas; date = d; zoom = z || 1; small = scaled(src, 1200); buildStrips(); $('editPage').classList.add('open'); paint(); },
+    close() { $('editPage').classList.remove('open'); src = small = null; },
+    async save() {
+      const btn = $('editSave'); btn.textContent = 'Saving…';
+      await sleep(30);
+      const out = render(src, S.look, S.border);
+      const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', .93));
+      await db.add({ blob, t: date.getTime(), look: S.look });
+      btn.textContent = '✓ Keep'; this.close(); refreshThumb(); toast('Saved to your roll');
+    }
+  };
+})();
+$('editSave').onclick = () => Editor.save();
+$('editDiscard').onclick = () => Editor.close();
 
 /* ---------------- import ---------------- */
 $('fileIn').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   closeSheets();
   try {
-    const bmp = await createImageBitmap(f);
-    const r = RATIOS[S.ratio][1];
-    let cw = bmp.width, ch = cw / r;
-    if (ch > bmp.height) { ch = bmp.height; cw = ch * r; }
-    const sc = Math.min(1, 3000 / Math.max(cw, ch));
-    const c = document.createElement('canvas'); c.width = Math.round(cw * sc); c.height = Math.round(ch * sc);
-    c.getContext('2d').drawImage(bmp, (bmp.width - cw) / 2, (bmp.height - ch) / 2, cw, ch, 0, 0, c.width, c.height);
-    toast('Developing…');
-    await finishAndSave(c, new Date(f.lastModified || Date.now()));
-  } catch (err) { toast('Couldn\'t open that photo'); }
+    const bmp = await createImageBitmap(f), sc = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    Editor.open(c, new Date(f.lastModified || Date.now()), 1);
+  } catch { toast('Couldn\'t open that photo'); }
 });
 
-/* ---------------- storage (IndexedDB) ---------------- */
+/* ---------------- roll (IndexedDB) ---------------- */
 const db = {
   _db: null,
-  open() {
-    if (this._db) return Promise.resolve(this._db);
-    return new Promise((res, rej) => {
-      const r = indexedDB.open('stillwell', 1);
+  open() { if (this._db) return Promise.resolve(this._db);
+    return new Promise((res, rej) => { const r = indexedDB.open('stillwell', 1);
       r.onupgradeneeded = () => r.result.createObjectStore('shots', { keyPath: 'id', autoIncrement: true });
-      r.onsuccess = () => res(this._db = r.result); r.onerror = () => rej(r.error);
-    });
-  },
+      r.onsuccess = () => res(this._db = r.result); r.onerror = () => rej(r.error); }); },
   async tx(mode, fn) { const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction('shots', mode); const out = fn(t.objectStore('shots')); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); },
-  add(o) { return this.tx('readwrite', s => s.add(o)); },
-  del(id) { return this.tx('readwrite', s => s.delete(id)); },
-  all() { return this.tx('readonly', s => s.getAll()); }
+  add(o) { return this.tx('readwrite', s => s.add(o)); }, del(id) { return this.tx('readwrite', s => s.delete(id)); }, all() { return this.tx('readonly', s => s.getAll()); }
 };
 const urls = new Map();
 const urlFor = shot => { if (!urls.has(shot.id)) urls.set(shot.id, URL.createObjectURL(shot.blob)); return urls.get(shot.id); };
 async function refreshThumb() {
-  const all = await db.all().catch(() => []);
-  const last = all[all.length - 1];
-  $('galBtn').style.backgroundImage = last ? `url(${urlFor(last)})` : 'none';
-  return all;
+  const all = await db.all().catch(() => []), last = all[all.length - 1];
+  $('galBtn').style.backgroundImage = last ? `url(${urlFor(last)})` : 'none'; return all;
 }
 async function openGallery() {
-  const all = (await refreshThumb()).slice().reverse();
-  const g = $('gal'); g.innerHTML = '';
+  const all = (await refreshThumb()).slice().reverse(), g = $('gal'); g.innerHTML = '';
   $('galCount').textContent = all.length ? all.length + ' photo' + (all.length > 1 ? 's' : '') : '';
-  if (!all.length) g.innerHTML = '<div class="empty">No photos yet. Take one.</div>';
-  for (const s of all) {
-    const im = document.createElement('img'); im.src = urlFor(s); im.loading = 'lazy';
-    im.onclick = () => openViewer(s); g.appendChild(im);
-  }
+  if (!all.length) g.innerHTML = '<div class="empty">No photos yet.</div>';
+  for (const s of all) { const im = document.createElement('img'); im.src = urlFor(s); im.loading = 'lazy'; im.onclick = () => openViewer(s); g.appendChild(im); }
   $('galPage').classList.add('open');
 }
 let viewing = null;
 function openViewer(s) {
   viewing = s; $('viewImg').src = urlFor(s);
-  $('viewDate').textContent = new Date(s.t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + ' · ' + lookById(s.look).name;
+  $('viewDate').textContent = new Date(s.t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   $('viewPage').classList.add('open');
 }
 const fileFor = s => new File([s.blob], `stillwell-${new Date(s.t).toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`, { type: 'image/jpeg' });
 async function shareShot(s) {
   const f = fileFor(s);
-  if (navigator.canShare && navigator.canShare({ files: [f] })) {
-    try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') toast('Share failed'); }
-  } else downloadShot(s);
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') toast('Share failed'); } }
+  else { const a = document.createElement('a'); a.href = urlFor(s); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
 }
-function downloadShot(s) { const a = document.createElement('a'); a.href = urlFor(s); a.download = fileFor(s).name; document.body.appendChild(a); a.click(); a.remove(); }
-$('viewShare').onclick = () => viewing && shareShot(viewing);
-// On iPhone, "Save Image" lives in the share sheet, so Save uses it too when available.
-$('viewSave').onclick = () => viewing && shareShot(viewing);
+// On iPhone "Save Image" lives in the share sheet.
+$('viewShare').onclick = $('viewSave').onclick = () => viewing && shareShot(viewing);
 $('viewDel').onclick = async () => {
   if (!viewing || !confirm('Delete this photo?')) return;
   await db.del(viewing.id); URL.revokeObjectURL(urls.get(viewing.id)); urls.delete(viewing.id);
@@ -537,134 +622,33 @@ $('viewClose').onclick = () => $('viewPage').classList.remove('open');
 $('galClose').onclick = () => $('galPage').classList.remove('open');
 $('galBtn').onclick = openGallery;
 
-/* ---------------- UI wiring ---------------- */
-function buildLooks() {
-  const rail = $('looks');
-  for (const l of LOOKS) {
-    const b = document.createElement('button'); b.className = 'look'; b.dataset.id = l.id;
-    b.innerHTML = `<i style="background:linear-gradient(135deg, ${l.sw}, #1a1a1a)"></i>${l.name}`;
-    b.onclick = () => { S.look = l.id; save('look'); applyPreview(); };
-    rail.appendChild(b);
-  }
-}
-function openSheet(id) { closeSheets(); $(id).classList.add('open'); $('scrim').classList.add('on'); }
+/* ---------------- wiring ---------------- */
+function openSheet(id) { $(id).classList.add('open'); $('scrim').classList.add('on'); }
 function closeSheets() { document.querySelectorAll('.sheet').forEach(s => s.classList.remove('open')); $('scrim').classList.remove('on'); }
-$('scrim').onclick = closeSheets;
-$('spotBtn').onclick = () => { S.spot = !S.spot; save('spot'); Spot.reset(); applyPreview(); toast(S.spot ? 'AI Frame on' : 'AI Frame off'); };
-$('settingsBtn').onclick = () => openSheet('settingsSheet');
-$('settingsDone').onclick = closeSheets;
+$('scrim').onclick = closeSheets; $('settingsBtn').onclick = () => openSheet('settingsSheet'); $('settingsDone').onclick = closeSheets;
 $('ratioBtn').onclick = () => { S.ratio = (S.ratio + 1) % RATIOS.length; save('ratio'); layout(); };
-$('gridBtn').onclick = () => { S.grid = !S.grid; save('grid'); applyPreview(); };
-$('timerBtn').onclick = () => { S.timer = TIMERS[(TIMERS.indexOf(S.timer) + 1) % TIMERS.length]; save('timer'); applyPreview(); };
-$('flipBtn').onclick = () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; S.zoom = 1; save('facing'); startCamera().then(applyZoom); };
+$('gridBtn').onclick = () => { S.grid = !S.grid; save('grid'); syncUI(); };
+$('timerBtn').onclick = () => { S.timer = TIMERS[(TIMERS.indexOf(S.timer) + 1) % TIMERS.length]; save('timer'); syncUI(); };
+$('flipBtn').onclick = () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; save('facing'); Guide.stop(); S.zoom = S.zoomTarget = 1; startCamera(); };
+$('zooms').querySelectorAll('button').forEach(b => b.onclick = () => { S.zoomTarget = +b.dataset.z; });
 $('shutter').onclick = shoot;
+$('scanBtn').onclick = () => Guide.toggle();
 $('retryCam').onclick = startCamera;
 $('importBtn').onclick = $('importBtn2').onclick = () => $('fileIn').click();
-document.querySelectorAll('#zoomPill button').forEach(b => b.onclick = () => { S.zoom = +b.dataset.z; applyZoom(); });
-$('strength').value = S.strength; $('strength').oninput = e => { S.strength = +e.target.value; save('strength'); applyPreview(); };
+$('strength').value = S.strength; $('strength').oninput = e => { S.strength = +e.target.value; save('strength'); };
 $('grain').value = S.grain; $('grain').oninput = e => { S.grain = +e.target.value; save('grain'); };
 function bindSwitch(id, key, after) { const el = $(id); el.classList.toggle('on', S[key]); el.onclick = () => { S[key] = !S[key]; save(key); el.classList.toggle('on', S[key]); after && after(); }; }
-bindSwitch('stampSw', 'stamp', applyPreview); bindSwitch('cropSw', 'spotCrop'); bindSwitch('autoSw', 'auto'); bindSwitch('hiresSw', 'hires', () => startCamera()); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
-function bindSeg(id, key, attr, after) {
-  const btns = [...$(id).querySelectorAll('button')];
-  const sync = () => btns.forEach(b => b.classList.toggle('on', b.dataset[attr] === S[key]));
-  btns.forEach(b => b.onclick = () => { S[key] = b.dataset[attr]; save(key); sync(); after && after(); });
-  sync();
-}
-bindSeg('stampFmt', 'stampFmt', 'f', applyPreview); bindSeg('borderSeg', 'border', 'b');
-$('caption').value = S.caption; $('caption').oninput = e => { S.caption = e.target.value; save('caption'); };
+bindSwitch('hiresSw', 'hires', () => startCamera()); bindSwitch('flashSw', 'flash'); bindSwitch('mirrorSw', 'mirror');
+(() => { const btns = [...$('stampFmt').querySelectorAll('button')], sync = () => btns.forEach(b => b.classList.toggle('on', b.dataset.f === S.stampFmt));
+  btns.forEach(b => b.onclick = () => { S.stampFmt = b.dataset.f; save('stampFmt'); sync(); }); sync(); })();
 document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && e.target === document.body) { e.preventDefault(); shoot(); } });
 
-
-/* ---------------- AI Frame ----------------
-   The analysis runs in frame-worker.js (a background thread) so the preview never stutters.
-   Here we just hand it a small snapshot of the view a few times a second and move the yellow
-   box (plain CSS, which phones animate smoothly). Box coordinates are 0..1 in the un-mirrored
-   visible region, the same region grabFrame() saves. */
-const Spot = (() => {
-  const FW = 240;                                   // width of the snapshot sent to the worker
-  const snap = document.createElement('canvas'), sctx = snap.getContext('2d', { willReadFrequently: true });
-  let worker = null, waiting = false, spare = null, last = null, goodSince = 0, lastAuto = 0, nextAt = 0;
-  const boxEl = $('aibox'), hintEl = $('hint'), horEl = $('hline'), detLayer = $('dets');
-
-  function frameReady() {
-    return S.spot && worker && video.videoWidth && video.readyState >= 2 && document.visibilityState === 'visible'
-      && !$('galPage').classList.contains('open') && !$('viewPage').classList.contains('open');
-  }
-  function pump() {
-    setTimeout(pump, 60);
-    if (waiting || !frameReady() || performance.now() < nextAt) return;
-    const reg = visibleRegion(), r = RATIOS[S.ratio][1];
-    const w = FW, h = Math.round(FW / r) & ~1;
-    if (snap.width !== w || snap.height !== h) { snap.width = w; snap.height = h; }
-    sctx.drawImage(video, reg.sx, reg.sy, reg.cw, reg.ch, 0, 0, w, h);
-    const data = sctx.getImageData(0, 0, w, h).data;
-    let buf = spare && spare.byteLength === data.byteLength ? spare : new ArrayBuffer(data.byteLength);
-    new Uint8ClampedArray(buf).set(data); spare = null;
-    waiting = true;
-    worker.postMessage({ type: 'frame', buf, w, h, ratio: S.ratio, zoom: S.zoom, mirrored: S.facing === 'user' }, [buf]);
-  }
-  function onResult(m) {
-    waiting = false; spare = m.buf;
-    // give the phone a breather between analyses: ~4 per second, less if the phone is slow
-    nextAt = performance.now() + Math.max(150, m.ms);
-    if (!S.spot) return;
-    last = m; render();
-  }
-  function render() {
-    const m = last;
-    if (!S.spot || !m) { boxEl.style.display = horEl.style.display = hintEl.style.display = 'none'; detLayer.innerHTML = ''; return; }
-    const mir = S.facing === 'user', b = m.box;
-    const x = mir ? 1 - b.x - b.w : b.x;
-    boxEl.style.display = 'block';
-    boxEl.style.left = (x * 100) + '%'; boxEl.style.top = (b.y * 100) + '%';
-    boxEl.style.width = (b.w * 100) + '%'; boxEl.style.height = (b.h * 100) + '%';
-    boxEl.classList.toggle('good', m.good); boxEl.classList.toggle('full', b.w > .97);
-    if (m.horizon) {
-      const fr = frame.getBoundingClientRect(), hz = m.horizon;
-      const ang = Math.atan2(hz.m * fr.height, fr.width) * 180 / Math.PI * (mir ? -1 : 1);
-      horEl.style.display = 'block';
-      horEl.style.top = (hz.y * 100) + '%';
-      horEl.style.transform = `rotate(${ang.toFixed(2)}deg)`;
-      horEl.classList.toggle('level', Math.abs(hz.angle) <= 1.6);
-    } else horEl.style.display = 'none';
-    detLayer.innerHTML = '';
-    for (const d of m.dets) {
-      const el = document.createElement('div'); el.className = 'det';
-      el.style.left = ((mir ? 1 - d.x - d.w : d.x) * 100) + '%'; el.style.top = (d.y * 100) + '%';
-      el.style.width = (d.w * 100) + '%'; el.style.height = (d.h * 100) + '%';
-      el.dataset.label = d.label; detLayer.appendChild(el);
-    }
-    hintEl.style.display = m.hint ? 'block' : 'none';
-    if (hintEl.textContent !== m.hint) hintEl.textContent = m.hint;
-    hintEl.classList.toggle('good', m.good);
-    // auto-shoot once it's been green and steady for a moment
-    const now = performance.now();
-    if (m.good && S.auto) {
-      if (!goodSince) goodSince = now;
-      if (now - goodSince > 1200 && now - lastAuto > 4000 && !S.busy) { lastAuto = now; goodSince = 0; shoot(); }
-    } else goodSince = 0;
-  }
-  return {
-    start() {
-      try {
-        worker = new Worker('frame-worker.js');
-        worker.onmessage = e => { if (e.data.type === 'result') onResult(e.data); else if (e.data.type === 'detector' && !e.data.ok) console.warn('detector off:', e.data.error); };
-        worker.onerror = e => { console.warn('AI Frame worker error', e.message); waiting = false; };
-      } catch (e) { console.warn('no worker', e); }
-      pump();
-    },
-    reset() { last = null; waiting = false; goodSince = 0; if (worker) worker.postMessage({ type: 'reset' }); render(); },
-    box() { return S.spot && last ? last.box : null; }
-  };
-})();
-
 /* ---------------- boot ---------------- */
-buildLooks();
+Guide.init();
 window.addEventListener('resize', layout);
 window.addEventListener('orientationchange', () => setTimeout(layout, 300));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (!stream || !stream.active)) startCamera(); });
-layout(); refreshThumb(); startCamera(); Spot.start();
+layout(); refreshThumb(); startCamera();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

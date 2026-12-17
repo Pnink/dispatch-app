@@ -104,7 +104,7 @@ function findHorizon(Lb, G, W, H) {
   return { y: yMid, angle: Math.atan(m) * 180 / Math.PI, m: m * W / H, c: c / H };
 }
 
-function analyze(full, FW, FH) {
+function analyze(full, FW, FH, sizes = [1, .9, .8, .7, .6]) {
   // downsample 2x for the composition search
   const W = FW >> 1, H = FH >> 1, N = W * H, px = full.data;
   const L = new Float32Array(N), A = new Float32Array(N), B = new Float32Array(N), clip = new Float32Array(N);
@@ -178,7 +178,7 @@ function analyze(full, FW, FH) {
   };
 
   let best = null;
-  for (const s of [1, .9, .8, .7, .6]) {
+  for (const s of sizes) {
     const cw = Math.round(W * s), ch = Math.round(H * s), step = Math.max(3, Math.round(W * .05));
     const xs = [], ys = [];
     for (let x = 0; x <= W - cw; x += step) xs.push(x); if (xs[xs.length - 1] !== W - cw) xs.push(W - cw);
@@ -199,7 +199,7 @@ function analyze(full, FW, FH) {
       if (pendingCount >= 2) { target = best; pending = null; pendingCount = 0; }
     }
   } else target = best;
-  return subj;
+  return { subj, L, A, B, W, H };
 }
 
 function makeHint(subj, mirrored) {
@@ -224,20 +224,107 @@ function makeHint(subj, mirrored) {
   if (hintCount >= 2 || !hint) { hint = text; good = g; }
 }
 
+/* ---------- guided mode: scan once, then follow the chosen spot as the phone moves ---------- */
+let tmpl = null, tbox = null, lostCount = 0;
+function grayHalf(img) {
+  const W = img.width >> 1, H = img.height >> 1, g = new Float32Array(W * H), d = img.data, FW = img.width;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let v = 0;
+    for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const p = ((2 * y + oy) * FW + 2 * x + ox) * 4; v += .299 * d[p] + .587 * d[p + 1] + .114 * d[p + 2]; }
+    g[y * W + x] = v / 4;
+  }
+  return { g, W, H };
+}
+function half(src) {   // 2x downsample of a gray image
+  const W = src.W >> 1, H = src.H >> 1, g = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 2 * y * src.W + 2 * x; g[y * W + x] = (src.g[i] + src.g[i + 1] + src.g[i + src.W] + src.g[i + src.W + 1]) / 4; }
+  return { g, W, H };
+}
+function makeTemplate(img, b) {   // b in 0..1; template taken from the quarter-res gray image
+  const x0 = Math.round(b.x * img.W), y0 = Math.round(b.y * img.H), w = Math.max(6, Math.round(b.w * img.W)), h = Math.max(6, Math.round(b.h * img.H));
+  const t = new Float32Array(w * h); let m = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = img.g[clamp(y0 + y, 0, img.H - 1) * img.W + clamp(x0 + x, 0, img.W - 1)]; t[y * w + x] = v; m += v; }
+  m /= w * h; let ss = 0;
+  for (let i = 0; i < t.length; i++) { t[i] -= m; ss += t[i] * t[i]; }
+  return { t, w, h, norm: Math.sqrt(ss) || 1 };
+}
+function matchAt(img, T, x0, y0, I, I2) {
+  let sTI = 0;
+  for (let y = 0; y < T.h; y++) { const ro = (y0 + y) * img.W + x0, to = y * T.w; for (let x = 0; x < T.w; x++) sTI += T.t[to + x] * img.g[ro + x]; }
+  const n = T.w * T.h, s = area(I, img.W, x0, y0, x0 + T.w, y0 + T.h), s2 = area(I2, img.W, x0, y0, x0 + T.w, y0 + T.h);
+  const v = s2 - s * s / n; return v > 1 ? sTI / (T.norm * Math.sqrt(v)) : 0;
+}
+function trackFrame(img) {
+  const q = half(grayHalf(img));
+  const I = integral(q.g, q.W, q.H), sq = new Float32Array(q.g.length);
+  for (let i = 0; i < sq.length; i++) sq[i] = q.g[i] * q.g[i];
+  const I2 = integral(sq, q.W, q.H);
+  let best = -2, bx = 0, by = 0;
+  for (let y = 0; y <= q.H - tmpl.h; y++) for (let x = 0; x <= q.W - tmpl.w; x++) {
+    const v = matchAt(q, tmpl, x, y, I, I2); if (v > best) { best = v; bx = x; by = y; }
+  }
+  if (best > .5) {
+    const nx = bx / q.W, ny = by / q.H;
+    tbox = { ...tbox, x: tbox.x * .3 + nx * .7, y: tbox.y * .3 + ny * .7 };
+    lostCount = 0;
+    if (best > .8) {   // adapt slowly to changing light
+      const fresh = makeTemplate(q, { x: nx, y: ny, w: tbox.w, h: tbox.h });
+      if (fresh.w === tmpl.w && fresh.h === tmpl.h) { let ss = 0; for (let i = 0; i < tmpl.t.length; i++) { tmpl.t[i] = tmpl.t[i] * .9 + fresh.t[i] * .1; ss += tmpl.t[i] * tmpl.t[i]; } tmpl.norm = Math.sqrt(ss) || 1; }
+    }
+  } else lostCount++;
+  return best;
+}
+function describe(r, b, subj, img) {
+  // a short, honest description of the spot from its colours, light and what was detected
+  const { L, A, B, W, H } = r, x0 = Math.round(b.x * W), y0 = Math.round(b.y * H), x1 = Math.round((b.x + b.w) * W), y1 = Math.round((b.y + b.h) * H);
+  let n = 0, lum = 0, warm = 0, blue = 0, green = 0, grey = 0, edges = 0;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const i = y * W + x; n++; lum += L[i]; warm += A[i] + B[i];
+    if (B[i] < -18) blue++; if (A[i] < -12 && B[i] > -5) green++; if (Math.abs(A[i]) < 8 && Math.abs(B[i]) < 8) grey++;
+    if (x > x0 && y > y0) edges += Math.abs(L[i] - L[i - 1]) > 18 || Math.abs(L[i] - L[i - W]) > 18 ? 1 : 0;
+  }
+  lum /= n; warm /= n; blue /= n; green /= n; grey /= n; edges /= n;
+  let gl = 0; for (let i = 0; i < L.length; i++) gl += A[i] + B[i]; gl /= L.length;
+  const light = lum < 60 ? 'moody' : (gl > 30 && lum < 190) ? 'golden-hour' : gl < -20 ? 'cool blue' : grey > .6 ? 'soft, overcast' : lum > 175 ? 'bright' : 'natural-light';
+  const NOUN = { car: 'car', truck: 'truck', motorcycle: 'motorbike', bicycle: 'bike', bus: 'bus', train: 'train', boat: 'boat', airplane: 'plane', bird: 'bird', dog: 'dog', cat: 'cat', horse: 'horse', sheep: 'sheep', cow: 'cow' };
+  let noun;
+  if (subj && subj.x < b.x + b.w && subj.x + subj.w > b.x && subj.y < b.y + b.h && subj.y + subj.h > b.y) noun = NOUN[subj.label] || subj.label;
+  else if (horizon && blue > .3 && horizon.y > b.y && horizon.y < b.y + b.h) noun = 'water and horizon';
+  else if (green > .35) noun = edges > .25 ? 'trees and foliage' : 'green landscape';
+  else if (blue > .55) noun = 'open sky';
+  else if (edges > .3) noun = 'rooftops and buildings';
+  else noun = 'details';
+  return `${light} ${noun}`;
+}
+function lightWord(r) {
+  let gl = 0, lum = 0; for (let i = 0; i < r.L.length; i++) { gl += r.A[i] + r.B[i]; lum += r.L[i]; }
+  gl /= r.L.length; lum /= r.L.length;
+  return gl > 30 && lum < 190 ? 'golden' : lum < 60 ? 'dark' : 'normal';
+}
+
 self.onmessage = e => {
   const m = e.data;
-  if (m.type === 'reset') { target = pending = horizon = null; dets = []; hint = hintCandidate = ''; good = false; return; }
-  if (m.type !== 'frame') return;
-  const key = m.ratio + '|' + m.zoom;
-  if (key !== lastKey) { lastKey = key; target = pending = null; }
+  if (m.type === 'reset') { target = pending = horizon = null; dets = []; hint = hintCandidate = ''; good = false; tmpl = tbox = null; return; }
   const img = new ImageData(new Uint8ClampedArray(m.buf), m.w, m.h);
   const t0 = performance.now();
-  if (frameNo++ % 3 === 0) runDetection(img);
-  const subj = analyze(img, m.w, m.h);
-  makeHint(subj, m.mirrored);
-  postMessage({
-    type: 'result', buf: m.buf, ms: Math.round(performance.now() - t0),
-    box: { x: target.x, y: target.y, w: target.w, h: target.h }, horizon, good, hint,
-    dets: dets.filter(d => d.miss < 2).map(d => ({ label: d.label, x: d.x, y: d.y, w: d.w, h: d.h }))
-  }, [m.buf]);
+  if (m.type === 'scan') {
+    target = pending = null; dets = [];
+    runDetection(img);
+    const r = analyze(img, m.w, m.h, [.6, .52, .45, .39, .34]);
+    tbox = { x: target.x, y: target.y, w: target.w, h: target.h };
+    tmpl = makeTemplate(half(grayHalf(img)), tbox); lostCount = 0;
+    postMessage({ type: 'scanned', buf: m.buf, box: tbox, label: describe(r, tbox, r.subj, img), light: lightWord(r), horizon }, [m.buf]);
+    return;
+  }
+  if (m.type === 'track') {
+    if (!tmpl) { postMessage({ type: 'tracked', buf: m.buf, lost: true }, [m.buf]); return; }
+    const conf = trackFrame(img);
+    // keep an eye on the horizon for the level line (cheap: every third frame)
+    if (frameNo++ % 3 === 0) { const g = grayHalf(img), G = new Float32Array(g.g.length); const Lb = boxBlur(g.g, g.W, g.H, 1);
+      for (let y = 1; y < g.H - 1; y++) for (let x = 1; x < g.W - 1; x++) { const i = y * g.W + x; G[i] = Math.hypot(Lb[i + 1] - Lb[i - 1], Lb[i + g.W] - Lb[i - g.W]); }
+      const h = findHorizon(Lb, G, g.W, g.H); if (h) { horizon = horizon ? { y: horizon.y * .6 + h.y * .4, angle: horizon.angle * .6 + h.angle * .4, m: horizon.m * .6 + h.m * .4, c: horizon.c * .6 + h.c * .4 } : h; horizonMiss = 0; } else if (++horizonMiss > 6) horizon = null; }
+    postMessage({ type: 'tracked', buf: m.buf, box: tbox, conf, lost: lostCount > 4, horizon, ms: Math.round(performance.now() - t0) }, [m.buf]);
+    return;
+  }
+  postMessage({ type: 'noop', buf: m.buf }, [m.buf]);
 };
